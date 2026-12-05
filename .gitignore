@@ -1,0 +1,7 @@
+# vídeos brutos, renders e dependências do editor de vídeo
+edit/
+remotion/node_modules/
+remotion/out/
+*.MOV
+*.mov
+*.mp4

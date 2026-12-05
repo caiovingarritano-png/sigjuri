@@ -1,0 +1,120 @@
+{
+ "schema": 2,
+ "tone": {
+  "preset": "premium",
+  "overrides": {}
+ },
+ "fonts": {
+  "heading": {
+   "family": "Liberation Serif",
+   "source": "local",
+   "files": [
+    "assets/fonts/LiberationSerif-Regular.ttf",
+    "assets/fonts/LiberationSerif-Bold.ttf"
+   ],
+   "italic": [
+    "assets/fonts/LiberationSerif-Italic.ttf"
+   ]
+  },
+  "body": {
+   "family": "Liberation Sans",
+   "source": "local",
+   "files": [
+    "assets/fonts/LiberationSans-Regular.ttf",
+    "assets/fonts/LiberationSans-Bold.ttf"
+   ]
+  }
+ },
+ "logos": {
+  "on_dark": null,
+  "on_light": null,
+  "mark_on_dark": null,
+  "mark_on_light": null
+ },
+ "lut": {
+  "hald": null,
+  "cube": null,
+  "strength": 0.7
+ },
+ "rules": "rules.md",
+ "guide": null,
+ "cta_library": null,
+ "styles": {
+  "default": "brand",
+  "allowed": [
+   "brand",
+   "marker",
+   "editorial"
+  ]
+ },
+ "subtitles_default": "accent",
+ "motion": null,
+ "forbidden_imagery": [
+  "martelo de juiz",
+  "terno",
+  "estante de livros genérica",
+  "imagem gerada por IA",
+  "banco de imagem genérico",
+  "bandeiras em fila",
+  "foto ou avatar do Dr. Caio"
+ ],
+ "forbidden_imagery_en": [
+  "judge gavel",
+  "business suit",
+  "generic bookshelf",
+  "AI-generated image",
+  "generic stock photo",
+  "row of flags",
+  "photo or avatar of Dr. Caio"
+ ],
+ "forbidden_words": [
+  "você sabia",
+  "descubra",
+  "confira",
+  "agende",
+  "consulta grátis",
+  "garantido",
+  "resultado garantido",
+  "especialista",
+  "o mundo mudou",
+  "manda mensagem que a gente resolve"
+ ],
+ "approver": "Dr. Caio Garritano",
+ "account": "business",
+ "music_policy": "não embutir música com direitos; o Dr. Caio escolhe o áudio no app ao publicar",
+ "memes_policy": "strict",
+ "meme_size": null,
+ "inserts": {
+  "use_memes": false
+ },
+ "unverified": [
+  "logos ainda não enviados: colocar em assets/ e preencher logos"
+ ],
+ "created": "2026-12-05",
+ "updated": "2026-12-05",
+ "last_used": null,
+ "slug": "mgm",
+ "name": "MGM Legal Connection",
+ "description": "Rede internacional Brasil–México–Portugal (Dr. Caio Garritano, Dra. Marcia Monfilier, Andrés Martínez) para empresas e rotas internacionais. PT e ES.",
+ "language": "pt",
+ "voice": "Rede de advogados de três países, institucional e próxima; PT com ES natural (como um mexicano falaria).",
+ "tagline": "@garritano.legal × @mgmlegalconnection",
+ "colors": {
+  "primary": "#FFFFFF",
+  "accent": "#12294D",
+  "light": "#FFFFFF",
+  "text_on_primary": "#12294D",
+  "text_on_accent": "#FFFFFF",
+  "extra": {
+   "detail": "#C9A24B",
+   "muted": "#6F7F96",
+   "marker": "#12294D",
+   "ink": "#FFFFFF"
+  }
+ },
+ "cta": {
+  "site": "link da bio",
+  "handle": "@mgmlegalconnection",
+  "code_word": null
+ }
+}
