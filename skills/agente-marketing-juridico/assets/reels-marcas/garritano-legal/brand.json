@@ -1,0 +1,120 @@
+{
+ "schema": 2,
+ "tone": {
+  "preset": "premium",
+  "overrides": {}
+ },
+ "fonts": {
+  "heading": {
+   "family": "Liberation Serif",
+   "source": "local",
+   "files": [
+    "assets/fonts/LiberationSerif-Regular.ttf",
+    "assets/fonts/LiberationSerif-Bold.ttf"
+   ],
+   "italic": [
+    "assets/fonts/LiberationSerif-Italic.ttf"
+   ]
+  },
+  "body": {
+   "family": "Liberation Sans",
+   "source": "local",
+   "files": [
+    "assets/fonts/LiberationSans-Regular.ttf",
+    "assets/fonts/LiberationSans-Bold.ttf"
+   ]
+  }
+ },
+ "logos": {
+  "on_dark": null,
+  "on_light": null,
+  "mark_on_dark": null,
+  "mark_on_light": null
+ },
+ "lut": {
+  "hald": null,
+  "cube": null,
+  "strength": 0.7
+ },
+ "rules": "rules.md",
+ "guide": null,
+ "cta_library": null,
+ "styles": {
+  "default": "brand",
+  "allowed": [
+   "brand",
+   "marker",
+   "editorial"
+  ]
+ },
+ "subtitles_default": "accent",
+ "motion": null,
+ "forbidden_imagery": [
+  "martelo de juiz",
+  "terno",
+  "estante de livros genérica",
+  "imagem gerada por IA",
+  "banco de imagem genérico",
+  "bandeiras em fila",
+  "foto ou avatar do Dr. Caio"
+ ],
+ "forbidden_imagery_en": [
+  "judge gavel",
+  "business suit",
+  "generic bookshelf",
+  "AI-generated image",
+  "generic stock photo",
+  "row of flags",
+  "photo or avatar of Dr. Caio"
+ ],
+ "forbidden_words": [
+  "você sabia",
+  "descubra",
+  "confira",
+  "agende",
+  "consulta grátis",
+  "garantido",
+  "resultado garantido",
+  "especialista",
+  "o mundo mudou",
+  "manda mensagem que a gente resolve"
+ ],
+ "approver": "Dr. Caio Garritano",
+ "account": "business",
+ "music_policy": "não embutir música com direitos; o Dr. Caio escolhe o áudio no app ao publicar",
+ "memes_policy": "strict",
+ "meme_size": null,
+ "inserts": {
+  "use_memes": false
+ },
+ "unverified": [
+  "logos ainda não enviados: colocar em assets/ e preencher logos"
+ ],
+ "created": "2026-12-05",
+ "updated": "2026-12-05",
+ "last_used": null,
+ "slug": "garritano-legal",
+ "name": "Garritano Legal",
+ "description": "Direito Imigratório: estrangeiro que vem ao Brasil e brasileiro que quer morar ou investir fora. Conteúdo informativo, orgânico.",
+ "language": "pt",
+ "voice": "Advogado calmo e concreto: começa por uma situação real hipotética, frases curtas, sem juridiquês, sem promessa.",
+ "tagline": "",
+ "colors": {
+  "primary": "#12294D",
+  "accent": "#C9A24B",
+  "light": "#F3EEE2",
+  "text_on_primary": "#F3EEE2",
+  "text_on_accent": "#0A1B32",
+  "extra": {
+   "primary_deep": "#0A1B32",
+   "muted": "#8A97AB",
+   "marker": "#C9A24B",
+   "ink": "#0A1B32"
+  }
+ },
+ "cta": {
+  "site": "link da bio",
+  "handle": "@garritano.legal",
+  "code_word": null
+ }
+}
