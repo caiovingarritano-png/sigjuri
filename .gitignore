@@ -5,3 +5,4 @@ remotion/out/
 *.MOV
 *.mov
 *.mp4
+__pycache__/
