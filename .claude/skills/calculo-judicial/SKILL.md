@@ -20,6 +20,12 @@ e extraia dele: valores, datas, índice, juros e termos iniciais, multa, honorá
 (% do salário mínimo, valor fixo ou rendimentos), dia do vencimento e início da obrigação. Mostre em uma
 lista curta o que entendeu e pergunte só o que o documento não diz (pagamentos feitos, data do ajuizamento,
 intimação para pagar). Nunca preencha dado ausente por suposição.
+Para **cada critério** (valores, índice, juros, termos iniciais, honorários e a BASE dos honorários),
+cite o **trecho literal** da decisão de onde tirou. Critério sem trecho = critério não confirmado: pergunte.
+**Honorários sobre o valor da causa** nunca são calculados sobre o débito: use
+`"encargos": {"honorariosBase": {"tipo": "valor_causa", "percentual": 10, "valor": <valor da causa>, "data": "<ajuizamento>"}}`
+— só correção, sem juros (acrescente `"jurosDesde"` apenas se o título ou o juízo mandar; `"corrigir": false`
+se a decisão afastar a correção). Honorários em valor fixo: `"tipo": "fixo"`, `"data"` = fixação.
 Pergunte apenas o que faltar (em uma única mensagem):
 - **O título judicial** (sentença/acórdão/acordo): índice de correção, termo inicial da correção,
   taxa e termo inicial dos juros, multa, honorários. **O título prevalece sobre qualquer padrão.**

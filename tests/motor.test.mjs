@@ -148,3 +148,18 @@ test('pensão: parcelas ainda não vencidas ficam de fora', () => {
   assert.equal(r.itens.length, 2);
   assert.equal(r.totais.debito, 200);
 });
+
+test('honorários sobre o valor da causa: só correção, sem juros, base separada do débito', () => {
+  const r = M.calcular({ dataCalculo: '2024-04-15', regime: { correcao: 'IPCA', juros: 'FIXA_1' },
+    itens: [{ valor: 1000, dataBase: '2024-01-15' }],
+    encargos: { honorariosBase: { tipo: 'valor_causa', percentual: 10, valor: 12000, data: '2024-01-10' } } }, IDX);
+  const fator = 1.0042 * 1.0083 * 1.0016;
+  const h = r.encargos.find((e) => /valor da causa/.test(e.rotulo));
+  near(h.valor, 1200 * fator);
+  assert.ok(h.memoria.some((m) => /Sem juros/.test(m)));
+  // com juros desde o trânsito em julgado
+  const r2 = M.calcular({ dataCalculo: '2024-04-01', regime: { correcao: 'NENHUMA', juros: 'FIXA_1' },
+    itens: [{ valor: 1, dataBase: '2024-01-01' }],
+    encargos: { honorariosBase: { tipo: 'valor_causa', percentual: 10, valor: 12000, data: '2024-01-01', jurosDesde: '2024-03-01' } } }, IDX);
+  near(r2.encargos[0].valor, 1212);
+});

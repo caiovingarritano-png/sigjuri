@@ -39,6 +39,8 @@
 | Danos morais | arbitramento (Súm. 362/STJ) | evento danoso (extracontratual) ou citação (contratual) |
 | Custas e despesas | desembolso | — (só correção) |
 | Honorários sucumbenciais em valor fixo | data da fixação | trânsito em julgado (art. 85, §16, CPC) |
+| Honorários em % do **valor da causa** | ajuizamento (art. 85, §2º — "valor atualizado da causa"; Súm. 14/STJ) | **nenhum sobre o valor da causa**; se cobrados em atraso, só depois do trânsito em julgado (art. 85, §16) ou da intimação para pagar, conforme o juízo |
+| Valor da causa como base de custas, multa (art. 81) ou depósito | ajuizamento | **nunca** — valor da causa não é dívida |
 
 ### Deflação
 - **STJ, Tema 678 (REsp 1.265.580)**: índices negativos são aplicados, mas o valor nominal não pode ser
@@ -51,6 +53,12 @@
   ajuste com segmentos de juros se o período incluir meses de poupança a 70% da Selic.
 - Débitos tributários: Selic (Lei 9.250/95, art. 39, §4º).
 - Manual de Cálculos da Justiça Federal (CJF) é a referência na JF.
+
+### Base dos honorários — não confundir
+- "% sobre o valor da condenação" / "proveito econômico": base = débito atualizado (com juros).
+- "% sobre o valor (atualizado) da causa": base = valor da causa **só corrigido**, sem juros de mora.
+- Valor em reais: corrigido desde a fixação; juros só após o trânsito em julgado.
+Sempre copie o trecho literal da decisão que define a base. Na dúvida, pergunte — não presuma.
 
 ## 3. Cumprimento de sentença (CPC)
 - **Art. 523, §1º**: não paga em 15 dias, acresce **multa de 10%** e **honorários de 10%**. Pagamento

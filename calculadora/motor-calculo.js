@@ -538,7 +538,7 @@
     if (enc.multaPercentual) add('Multa (' + String(enc.multaPercentual).replace('.', ',') + '% sobre o débito atualizado)', baseDebito * enc.multaPercentual / 100, enc.multaFundamento || 'Título executivo / contrato');
     if (enc.multa523) add('Multa de 10% — art. 523, §1º, CPC', baseDebito * 0.10, 'CPC, art. 523, §1º (não pagamento voluntário em 15 dias)');
     if (enc.honorarios523) add('Honorários advocatícios de 10% — art. 523, §1º, CPC', baseDebito * 0.10, 'CPC, art. 523, §1º — base: débito sem a multa (STJ)');
-    if (enc.honorariosPercentual) add('Honorários sucumbenciais (' + String(enc.honorariosPercentual).replace('.', ',') + '%)', baseDebito * enc.honorariosPercentual / 100, 'Fixados no título judicial (CPC, art. 85)');
+    if (enc.honorariosPercentual) add('Honorários sucumbenciais (' + String(enc.honorariosPercentual).replace('.', ',') + '% sobre a condenação atualizada)', baseDebito * enc.honorariosPercentual / 100, 'CPC, art. 85, §2º — base: valor da condenação');
     if (enc.honorariosFixos) add('Honorários (valor fixo)', Number(enc.honorariosFixos), 'Fixados no título judicial');
     return linhas;
   }
@@ -584,6 +584,34 @@
       debito: soma(itensRes, 'total'), despesas: soma(despesasRes, 'total')
     };
     const encargos = calcularEncargos(totais.debito, config.encargos);
+    // Honorários sobre o VALOR DA CAUSA (ou em valor fixo): base própria, nunca o débito.
+    // Valor da causa: só correção monetária desde o ajuizamento (CPC, art. 85, §2º — "valor atualizado
+    // da causa"; Súm. 14/STJ). Juros de mora apenas se informado o termo (ex.: trânsito em julgado — art. 85, §16).
+    const hb = config.encargos && config.encargos.honorariosBase;
+    if (hb && Number(hb.valor) && hb.data) {
+      const ehCausa = hb.tipo !== 'fixo';
+      const pctH = ehCausa ? Number(hb.percentual) || 0 : 100;
+      const comJuros = !!hb.jurosDesde;
+      const regH = { ...regime, selic: null, correcao: hb.corrigir === false ? 'NENHUMA' : regime.correcao,
+        juros: comJuros ? regime.juros : PRESETS_JUROS.NENHUM.spec };
+      const r = atualizarValor({ valor: Number(hb.valor), dataBase: hb.data, dataJuros: comJuros ? hb.jurosDesde : null, semJuros: !comJuros },
+        dataCalculo, regH, indices, avisosSet);
+      const base = r.total - r.juros;
+      const valorH = round2((base + r.juros) * pctH / 100);
+      const desc = ehCausa
+        ? 'Honorários (' + String(pctH).replace('.', ',') + '% sobre o valor da causa de ' + brl(Number(hb.valor)) + ')'
+        : 'Honorários fixados em ' + brl(Number(hb.valor));
+      encargos.push({
+        rotulo: desc, valor: valorH,
+        fundamento: ehCausa ? 'CPC, art. 85, §2º (valor atualizado da causa); Súm. 14/STJ' : 'CPC, art. 85, §16',
+        memoria: [
+          (ehCausa ? 'Valor da causa ' : 'Valor fixado ') + brl(Number(hb.valor)) + ' em ' + dataBR(hb.data) +
+            (hb.corrigir === false ? ' — sem correção monetária, conforme o título' : ' — corrigido desde então (fator ' + r.fatorCorrecao.toFixed(6) + '): ' + brl(base)),
+          comJuros ? 'Juros de mora desde ' + dataBR(hb.jurosDesde) + ': ' + pct(r.jurosPct) + ' = ' + brl(r.juros) : 'Sem juros de mora (base de cálculo, não é dívida vencida).',
+          ehCausa ? String(pctH).replace('.', ',') + '% × ' + brl(base + r.juros) + ' = ' + brl(valorH) : 'Total: ' + brl(valorH)
+        ]
+      });
+    }
     const totalEncargos = round2(encargos.reduce((a, e) => a + e.valor, 0));
     const totalGeral = round2(totais.debito + totais.despesas + totalEncargos);
 
@@ -750,6 +778,11 @@
     for (const e of res.encargos) L.push('| ' + e.rotulo + ' | ' + brl(e.valor) + ' |');
     L.push('| **TOTAL GERAL** | **' + brl(res.totalGeral) + '** |');
     L.push('');
+    for (const e of res.encargos) if (e.memoria) {
+      L.push('**' + e.rotulo + '** — ' + e.fundamento);
+      for (const m of e.memoria) L.push('- ' + m);
+      L.push('');
+    }
     if (res.ritos) {
       L.push('## Pensão alimentícia — separação por rito');
       L.push('');
