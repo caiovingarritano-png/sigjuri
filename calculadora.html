@@ -91,6 +91,16 @@
   .tag.e { background: var(--accent-soft); color: var(--accent); }
   .exemplo { background: var(--warn-soft); color: var(--warn); font-size: .85rem; padding: 8px 12px; border-radius: 8px; }
   #toast { min-height: 1.2em; font-size: .85rem; color: var(--accent); }
+  .auto { border-color: var(--accent); }
+  .auto .opcoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .arquivo { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 9px 14px; font: 600 .9rem var(--body); cursor: pointer; }
+  .arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .arquivo:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #autoArquivoNome { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+  #autoStatus { font-size: .85rem; color: var(--muted); min-height: 1.2em; }
+  .entendido { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; font-size: .88rem; display: flex; flex-direction: column; gap: 6px; }
+  .entendido ul { margin: 0; padding-left: 18px; color: var(--warn); }
+  .btn:disabled { opacity: .55; cursor: progress; }
 </style>
 </head>
 <body>
@@ -99,6 +109,24 @@
     <h1>Calculadora de Débitos Judiciais</h1>
     <p class="sub">Preencha os campos e o valor atualizado aparece logo abaixo, com os índices oficiais do Banco Central.</p>
   </header>
+
+  <section id="cardAuto" class="card auto" hidden>
+    <div><h2>Tem a sentença ou o acórdão? Anexe e a calculadora preenche tudo</h2>
+      <p class="hint">Aceita PDF (inclusive escaneado) ou foto. O Claude lê a decisão, preenche os campos e calcula. Confira o que ele entendeu antes de usar.</p></div>
+    <div class="opcoes">
+      <label class="arquivo" for="autoArquivo">Anexar PDF ou foto<input type="file" id="autoArquivo" accept="application/pdf,image/*,.txt"></label>
+      <span id="autoArquivoNome">ou cole o texto da decisão abaixo</span>
+    </div>
+    <div><label for="autoTexto">Texto da decisão (opcional, se não anexar arquivo)</label><textarea id="autoTexto" rows="3" placeholder="Cole aqui o dispositivo da sentença ou do acórdão"></textarea></div>
+    <div><label for="autoObs">Informações que não estão na decisão (opcional)</label><input id="autoObs" placeholder="Ex.: pagou R$ 400 em março/2025; ação proposta em 02/03/2026; intimado e não pagou"></div>
+    <div class="acoes"><button class="btn prim" id="autoBtn" onclick="lerDecisao()">Ler a decisão e calcular</button></div>
+    <div id="autoStatus" aria-live="polite"></div>
+    <div class="entendido" id="autoEntendido" hidden>
+      <b>O que a calculadora entendeu da decisão</b>
+      <span id="autoResumo"></span>
+      <ul id="autoAtencao"></ul>
+    </div>
+  </section>
 
   <div class="seg" role="group" aria-label="Tipo de cálculo">
     <button id="tabDivida" aria-pressed="true" onclick="trocarModo('divida')">Dívida ou condenação</button>
@@ -149,6 +177,12 @@
       <button class="add" onclick="addPagamento(); calcular()">+ Adicionar pagamento</button>
     </div>
     <div class="grid">
+      <div><label for="pCriterio">Critério de atualização</label>
+        <select id="pCriterio">
+          <option value="TJSP_LEI_14905">Tabela Prática do TJSP (recomendado)</option>
+          <option value="CC_LEI_14905">Código Civil: IPCA e taxa legal</option>
+          <option value="STJ_SELIC_CIVEL">Selic (quando a decisão mandar)</option>
+        </select></div>
       <div><label for="pAjuiz">Data da ação (opcional)</label><input type="date" id="pAjuiz">
         <p class="hint">Vazio = hoje. Serve para separar o que cabe no pedido de prisão.</p></div>
     </div>
@@ -182,6 +216,7 @@
     <div class="avisos" id="avisos" hidden></div>
     <div class="acoes">
       <button class="btn prim" onclick="copiar('resumo')">Copiar texto para a petição</button>
+      <button class="btn" onclick="baixarWord()">Baixar memória (Word)</button>
       <button class="btn" onclick="copiar('memoria')">Copiar memória de cálculo</button>
       <button class="btn" onclick="copiar('csv')">Copiar para Excel</button>
     </div>
@@ -198,7 +233,7 @@
 <script>
 const M = window.MotorCalculo, U = M.util;
 const SNAP = window.INDICES_SNAPSHOT || { indices: {}, geradoEm: null };
-let modo = 'divida', fixacao = 'salario_minimo', ultimo = null, aoVivo = {}, fonteTexto = '';
+let modo = 'divida', fixacao = 'salario_minimo', ultimo = null, aoVivo = {}, fonteTexto = '', leitura = null;
 const LS = 'sigjuri_calc_simples_v1';
 const $ = (id) => document.getElementById(id);
 const hoje = () => new Date().toISOString().slice(0, 10);
@@ -239,11 +274,11 @@ function trocarFixacao(f) {
 // ---------- leitura ----------
 function lerConfig() {
   const dataCalculo = $('dataCalculo').value || hoje();
-  const criterio = modo === 'pensao' ? 'TJSP_LEI_14905' : $('criterio').value;
+  const criterio = modo === 'pensao' ? $('pCriterio').value : $('criterio').value;
   const regime = { base: criterio };
   if ($('correcaoOverride').value) regime.correcao = $('correcaoOverride').value;
   if ($('jurosOverride').value) regime.juros = $('jurosOverride').value;
-  const cfg = { dataCalculo, regime, processo: { numero: $('processo').value.trim() }, encargos: {}, despesas: [] };
+  const cfg = { dataCalculo, regime, processo: { numero: $('processo').value.trim(), observacoes: leitura ? leitura.resumo : '' }, encargos: {}, despesas: [] };
   if (num($('honPct').value)) cfg.encargos.honorariosPercentual = num($('honPct').value);
   if (num($('custasValor').value) && $('custasData').value) cfg.despesas.push({ descricao: 'Custas', valor: num($('custasValor').value), data: $('custasData').value });
   if (modo === 'divida') {
@@ -358,7 +393,7 @@ function copiar(tipo) {
 }
 
 // ---------- persistência (só neste navegador) ----------
-const CAMPOS = ['jurosDesde', 'criterio', 'pPct', 'pValor', 'pDia', 'pInicio', 'pFim', 'pAjuiz', 'honPct', 'custasValor', 'custasData', 'correcaoOverride', 'jurosOverride', 'processo', 'indicesManuais'];
+const CAMPOS = ['jurosDesde', 'criterio', 'pCriterio', 'pPct', 'pValor', 'pDia', 'pInicio', 'pFim', 'pAjuiz', 'honPct', 'custasValor', 'custasData', 'correcaoOverride', 'jurosOverride', 'processo', 'indicesManuais'];
 function salvar() {
   const d = { modo, fixacao, campos: {}, checks: {} };
   CAMPOS.forEach((k) => { d.campos[k] = $(k).value; });
@@ -400,6 +435,198 @@ async function atualizarAoVivo() {
     if (busca.indices.SELIC) delete busca.indices.SELIC[ate]; // Selic do mês corrente é parcial
     aoVivo = busca.indices; fonteTexto = rotuloFonte(true); calcular();
   } catch (e) { /* sem acesso ao BCB: segue com o retrato embutido */ }
+}
+
+
+// ---------- leitura automática da decisão (Claude, dentro do claude.ai) ----------
+let sampleFn = null, downloadsApi = null;
+(async () => {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  try { downloadsApi = await window.claude.use('downloads'); } catch (e) {}
+  try { sampleFn = await window.claude.use('sample'); } catch (e) {}
+  if (sampleFn) $('cardAuto').hidden = false;
+})();
+$('autoArquivo').addEventListener('change', () => {
+  const f = $('autoArquivo').files[0];
+  $('autoArquivoNome').textContent = f ? f.name : 'ou cole o texto da decisão abaixo';
+});
+function carregarScript(src) {
+  return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok;
+    s.onerror = () => erro(new Error('não foi possível carregar o leitor de PDF')); document.head.appendChild(s); });
+}
+async function pdfjs() {
+  if (window.pdfjsLib) return window.pdfjsLib;
+  const base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  await carregarScript(base + 'pdf.worker.min.js');
+  await carregarScript(base + 'pdf.min.js');
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+async function lerPDF(file) {
+  const lib = await pdfjs();
+  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  let texto = '';
+  for (let i = 1; i <= doc.numPages; i++) {
+    const c = await (await doc.getPage(i)).getTextContent();
+    texto += c.items.map((it) => it.str + (it.hasEOL ? '\n' : ' ')).join('') + '\n\n';
+  }
+  return { doc, texto: texto.replace(/[ \t]+/g, ' ').trim() };
+}
+async function paginasComoImagens(doc, max) {
+  const out = [];
+  for (let i = 1; i <= Math.min(doc.numPages, max); i++) {
+    const pg = await doc.getPage(i); const vp = pg.getViewport({ scale: 1.6 });
+    const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+    await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    out.push(await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.85)));
+  }
+  return out;
+}
+function promptExtracao(texto, obs) {
+  return `Você é um perito calculista judicial brasileiro. Leia a decisão judicial (sentença, acórdão ou acordo homologado) e extraia os dados para atualizar o débito. Hoje é ${U.dataBR(hoje())}.
+Responda SOMENTE com um objeto JSON, sem nenhum texto fora dele, neste formato:
+{"tipo": "divida" ou "pensao",
+ "resumo": "2 a 4 frases: o que a decisão determinou sobre valores, correção, juros, multa e honorários",
+ "processo": "número do processo, ou string vazia",
+ "criterio": "TJSP_LEI_14905" | "CC_LEI_14905" | "STJ_SELIC_CIVEL" | "FAZENDA_EC113",
+ "correcao": null ou um destes, só se a decisão fixar índice diferente do critério: ${Object.keys(M.PRESETS_CORRECAO).join(', ')},
+ "juros": null ou um destes, só se a decisão fixar juros diferentes do critério: ${Object.keys(M.PRESETS_JUROS).join(', ')},
+ "jurosDesde": "AAAA-MM-DD" ou null,
+ "valores": [{"descricao": "texto curto", "valor": número, "data": "AAAA-MM-DD"}],
+ "multa523": true ou false,
+ "honorariosPercentual": número ou null,
+ "pensao": null ou {"fixacao": "salario_minimo" ou "fixo", "percentual": número ou null, "valor": número ou null, "diaVencimento": número, "inicio": "AAAA-MM", "fim": "AAAA-MM", "ajuizamento": "AAAA-MM-DD" ou null, "menor": true ou false, "pagamentos": [{"mes": "AAAA-MM", "valor": número}]},
+ "atencao": ["cada ponto que o advogado precisa conferir ou informar"]}
+Regras:
+- Use apenas o que está na decisão e nas observações. Não invente valores, datas ou índices: se faltar algo, use null ou lista vazia e explique em "atencao".
+- criterio: TJSP_LEI_14905 na Justiça estadual de SP quando a decisão mandar usar a Tabela Prática ou não especificar o índice; CC_LEI_14905 se mandar IPCA e taxa legal; STJ_SELIC_CIVEL se mandar Selic; FAZENDA_EC113 se o devedor for a Fazenda Pública.
+- Em "valores", "data" é o termo inicial da correção monetária (ex.: desembolso, vencimento; danos morais: data do arbitramento — Súm. 362/STJ). "jurosDesde" é o termo inicial dos juros (citação, evento danoso — Súm. 54/STJ — ou vencimento).
+- multa523 só é true se as observações disserem que o devedor foi intimado para pagar e não pagou em 15 dias.
+- Pensão: "inicio" é a primeira parcela em atraso (se não constar, use o mês seguinte à decisão e avise); "fim" é a última (se não constar, use ${hoje().slice(0, 7)}); "menor" indica se quem recebe é menor de idade; se a pensão for em % dos rendimentos, use "fixo" com o valor informado (ou null) e avise em "atencao".
+- Valores em reais como número (ex.: 10000.5). Datas em AAAA-MM-DD.
+
+OBSERVAÇÕES DO ADVOGADO:
+${obs || '(nenhuma)'}
+
+DECISÃO:
+${texto || '(a decisão está nas imagens anexas)'}`;
+}
+async function lerDecisao() {
+  const st = $('autoStatus'), btn = $('autoBtn');
+  const arquivo = $('autoArquivo').files[0], colado = $('autoTexto').value.trim(), obs = $('autoObs').value.trim();
+  if (!arquivo && !colado) { st.textContent = 'Anexe o PDF ou a foto da decisão, ou cole o texto dela.'; return; }
+  if (!sampleFn) { st.textContent = 'A leitura automática só funciona com a calculadora aberta no claude.ai.'; return; }
+  btn.disabled = true;
+  try {
+    let texto = colado, imagens = [];
+    if (arquivo) {
+      if (arquivo.type === 'application/pdf' || /\.pdf$/i.test(arquivo.name)) {
+        st.textContent = 'Lendo o PDF…';
+        const r = await lerPDF(arquivo);
+        if (r.texto.length > 400) texto = r.texto + (colado ? '\n\n' + colado : '');
+        else {
+          const lim = await sampleFn.limits().catch(() => null);
+          if (!lim || !lim.images) throw new Error('o PDF parece escaneado e este navegador não permite enviar imagens; cole o texto da decisão');
+          st.textContent = 'O PDF é escaneado: preparando as páginas…';
+          imagens = await paginasComoImagens(r.doc, Math.min(lim.images.maxCount || 6, 8));
+        }
+      } else if (/^image\//.test(arquivo.type)) imagens = [arquivo];
+      else texto = (await arquivo.text()) + (colado ? '\n\n' + colado : '');
+    }
+    if (texto.length > 120000) texto = texto.slice(0, 60000) + '\n[…trecho intermediário omitido…]\n' + texto.slice(-60000);
+    st.textContent = 'O Claude está lendo a decisão…';
+    const opts = { modelTier: 'default' };
+    if (imagens.length) opts.images = imagens;
+    const x = await sampleFn.json(promptExtracao(texto, obs), opts);
+    aplicarExtracao(x || {});
+    st.textContent = 'Pronto: campos preenchidos e cálculo feito. Confira abaixo.';
+    $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    const msg = e && e.code === 'not_granted' ? 'Você não autorizou a página a usar o Claude. Preencha os campos à mão.'
+      : e && e.code === 'rate_limited' ? 'Limite de uso do Claude atingido. Tente de novo em alguns minutos.'
+      : 'Não foi possível ler a decisão (' + ((e && e.message) || e) + ').';
+    st.textContent = msg;
+  } finally { btn.disabled = false; }
+}
+function aplicarExtracao(x) {
+  const iso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '');
+  const mes = (v) => (/^\d{4}-\d{2}$/.test(v || '') ? v : '');
+  const br = (n) => (Number(n) ? Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
+  const virg = (n) => (n == null || n === '' ? '' : String(n).replace('.', ','));
+  leitura = { resumo: String(x.resumo || '') };
+  if (x.processo) $('processo').value = String(x.processo);
+  $('correcaoOverride').value = x.correcao && M.PRESETS_CORRECAO[x.correcao] ? x.correcao : '';
+  $('jurosOverride').value = x.juros && M.PRESETS_JUROS[x.juros] ? x.juros : '';
+  $('honPct').value = virg(x.honorariosPercentual);
+  const crit = M.REGIMES[x.criterio] ? x.criterio : 'TJSP_LEI_14905';
+  if (x.tipo === 'pensao' && x.pensao) {
+    const p = x.pensao;
+    $('pCriterio').value = [...$('pCriterio').options].some((o) => o.value === crit) ? crit : 'TJSP_LEI_14905';
+    trocarFixacao(p.fixacao === 'fixo' ? 'fixo' : 'salario_minimo');
+    $('pPct').value = virg(p.percentual); $('pValor').value = br(p.valor);
+    $('pDia').value = parseInt(p.diaVencimento, 10) || 10;
+    $('pInicio').value = mes(p.inicio); $('pFim').value = mes(p.fim) || hoje().slice(0, 7);
+    $('pAjuiz').value = iso(p.ajuizamento); $('pMenor').checked = p.menor !== false;
+    $('pagamentos').innerHTML = '';
+    (Array.isArray(p.pagamentos) ? p.pagamentos : []).forEach((g) => addPagamento({ mes: mes(g.mes), valor: br(g.valor) }));
+    trocarModo('pensao');
+  } else {
+    $('criterio').value = crit;
+    $('jurosDesde').value = iso(x.jurosDesde);
+    $('valores').innerHTML = '';
+    const vs = (Array.isArray(x.valores) ? x.valores : []).filter(Boolean);
+    (vs.length ? vs : [{}]).forEach((v) => addValor({ desc: v.descricao || '', valor: br(v.valor), data: iso(v.data) }));
+    $('multa523').checked = !!x.multa523;
+    trocarModo('divida');
+  }
+  $('avisoExemplo').hidden = true;
+  $('autoResumo').textContent = leitura.resumo;
+  const at = $('autoAtencao'); at.innerHTML = '';
+  (Array.isArray(x.atencao) ? x.atencao : []).forEach((a) => { const li = document.createElement('li'); li.textContent = String(a); at.appendChild(li); });
+  $('autoEntendido').hidden = false;
+  executar();
+}
+
+// ---------- memória em Word ----------
+function mdParaHtml(md) {
+  const e = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inl = (t) => e(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<i>$1</i>').replace(/_(Gerado.+?)_/g, '<i>$1</i>');
+  const out = []; let tab = null, lista = false;
+  const fechar = () => { if (tab) { out.push('<table>' + tab.join('') + '</table>'); tab = null; } if (lista) { out.push('</ul>'); lista = false; } };
+  for (const l of md.split('\n')) {
+    if (l.startsWith('|')) {
+      if (/^\|[-:| ]+\|$/.test(l)) continue;
+      if (!tab) { if (lista) { out.push('</ul>'); lista = false; } tab = []; }
+      const cel = l.slice(1, -1).split('|').map((c) => c.trim());
+      const tag = tab.length ? 'td' : 'th';
+      tab.push('<tr>' + cel.map((c) => `<${tag}>${inl(c)}</${tag}>`).join('') + '</tr>');
+      continue;
+    }
+    if (tab) { out.push('<table>' + tab.join('') + '</table>'); tab = null; }
+    if (l.startsWith('- ')) { if (!lista) { out.push('<ul>'); lista = true; } out.push('<li>' + inl(l.slice(2)) + '</li>'); continue; }
+    if (lista) { out.push('</ul>'); lista = false; }
+    if (l.startsWith('# ')) out.push('<h1>' + inl(l.slice(2)) + '</h1>');
+    else if (l.startsWith('## ')) out.push('<h2>' + inl(l.slice(3)) + '</h2>');
+    else if (l.trim()) out.push('<p>' + inl(l.replace(/\s+$/, '')) + '</p>');
+  }
+  fechar();
+  return out.join('\n');
+}
+async function baixarWord() {
+  if (!ultimo) return;
+  const corpo = mdParaHtml(M.gerarMemoriaMarkdown(ultimo));
+  const html = '<html><head><meta charset="utf-8"><title>Memória de cálculo</title><style>body{font-family:Arial,sans-serif;font-size:11pt;line-height:1.35}h1{font-size:15pt}h2{font-size:12pt;margin-top:14pt}table{border-collapse:collapse;margin:6pt 0}th,td{border:1px solid #888;padding:2pt 5pt;font-size:8.5pt}th{background:#eee}p{margin:3pt 0}</style></head><body>' + corpo + '</body></html>';
+  const nome = 'memoria-calculo' + (ultimo.processo.numero ? '-' + ultimo.processo.numero.replace(/[^\w.-]+/g, '_') : '') + '-' + ultimo.dataCalculo + '.doc';
+  const aviso = (t) => { $('toast').textContent = t; setTimeout(() => { $('toast').textContent = ''; }, 3000); };
+  if (downloadsApi) {
+    try { await downloadsApi.save({ filename: nome, data: html }); aviso('Memória salva: ' + nome); }
+    catch (e) { aviso(e && e.code === 'cancelled' ? 'Download cancelado.' : 'Não foi possível baixar (' + ((e && e.message) || e) + '). Use "Copiar memória".'); }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], { type: 'application/msword' }));
+  a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  aviso('Memória baixada: ' + nome);
 }
 
 // ---------- início ----------

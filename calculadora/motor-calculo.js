@@ -716,6 +716,7 @@
     if (p.numero) L.push('**Processo:** ' + p.numero + '  ');
     if (p.juizo) L.push('**Juízo:** ' + p.juizo + '  ');
     if (p.partes) L.push('**Partes:** ' + p.partes + '  ');
+    if (p.observacoes) L.push('**Título judicial:** ' + p.observacoes + '  ');
     L.push('**Data do cálculo:** ' + dataBR(res.dataCalculo) + '  ');
     L.push('**Critério:** ' + res.regime.rotulo + '  ');
     L.push('**Correção monetária:** ' + res.regime.correcao + '  ');

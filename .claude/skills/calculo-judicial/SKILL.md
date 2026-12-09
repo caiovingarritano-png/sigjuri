@@ -15,6 +15,11 @@ corretamente os critérios, obter os índices e explicar o resultado.
 ## Fluxo obrigatório
 
 ### 1. Levantar os dados do caso
+Se o usuário anexar a sentença, o acórdão ou o acordo (PDF, foto ou texto), **leia o documento primeiro**
+e extraia dele: valores, datas, índice, juros e termos iniciais, multa, honorários e, nos alimentos, base
+(% do salário mínimo, valor fixo ou rendimentos), dia do vencimento e início da obrigação. Mostre em uma
+lista curta o que entendeu e pergunte só o que o documento não diz (pagamentos feitos, data do ajuizamento,
+intimação para pagar). Nunca preencha dado ausente por suposição.
 Pergunte apenas o que faltar (em uma única mensagem):
 - **O título judicial** (sentença/acórdão/acordo): índice de correção, termo inicial da correção,
   taxa e termo inicial dos juros, multa, honorários. **O título prevalece sobre qualquer padrão.**
@@ -96,3 +101,6 @@ Códigos SGS e particularidades das séries: `references/indices-bcb.md`.
 - `references/pensao-alimenticia.md` — regras específicas de alimentos.
 - `references/indices-bcb.md` — séries SGS e cuidados.
 - `exemplos/*.json` — modelos de entrada.
+
+Calculadora visual (mesmo motor), para conta rápida ou leitura automática da decisão no claude.ai:
+https://claude.ai/artifact/J7WYy3MHqAMJnQ1GZVudr2

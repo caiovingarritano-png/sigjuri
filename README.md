@@ -13,6 +13,8 @@ Abra `calculadora.html` no navegador (ou pelo menu ☰ da tela de processos). P�
 3. O total aparece na hora, com correção, juros, multa e honorários; na pensão, separado entre **pedido de prisão** (art. 528 CPC, Súm. 309/STJ) e **cobrança por penhora**.
 4. Copie o **texto para a petição**, a **memória de cálculo** ou a tabela para o **Excel**.
 
+**Leitura automática (no claude.ai):** anexe o PDF (inclusive escaneado) ou a foto da sentença/acórdão, ou cole o texto; o Claude preenche os campos e a calculadora gera o cálculo. A memória sai em Word (**Baixar memória**).
+
 Critérios prontos: Tabela Prática do TJSP (Lei 14.905/2024), Código Civil (IPCA + taxa legal), Selic (STJ) e Fazenda Pública (EC 113).
 Data do cálculo, honorários da sentença, custas, índice/juros personalizados e índices manuais ficam em **Opções avançadas**.
 
