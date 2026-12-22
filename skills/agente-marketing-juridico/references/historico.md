@@ -40,4 +40,4 @@ Atualize este arquivo a cada lote: quais temas já saíram (para não repetir), 
 - **Vídeo com o Dr. Caio:** aprovado (22/12/2026). Vídeo real dele em evento, sem áudio do local, com texto na tela. Terceiros: evitar rosto em close.
 - **Trilha dos reels (22/12/2026):** estilo corporativo de abertura, neutro: cordas, metais graves, pulso de baixo e tímpano. **Sem sons de sino, caixinha de música ou pluck** ("blim blim", achou infantil). Modelo em `reels/trilhas/corporativa-abertura.js` no repositório sigjuri.
 - **Horário:** seguir o melhor horário do Metricool (feed às 10h nos dias úteis).
-- **Fecho em collab (22/12/2026):** post em collab mostra os dois @ na tela final (@garritano.legal × @mgmlegalconnection) e o fecho neutro: "O link na bio de qualquer um dos dois perfis leva ao nosso contato." Assim quem vem pela MGM não fica confuso.
+- **Fecho em collab (22/12/2026):** post em collab mostra os dois @ na tela final (@garritano.legal × @mgmlegalconnection) e o fecho: "Ficou com dúvida? O link da bio leva ao WhatsApp do escritório." (decisão do Dr. Caio, 22/12/2026: só falar do link da bio com o WhatsApp, sem "qualquer um dos perfis").
