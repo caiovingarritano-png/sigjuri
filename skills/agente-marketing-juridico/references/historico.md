@@ -20,6 +20,7 @@ Atualize este arquivo a cada lote: quais temas já saíram (para não repetir), 
 | 24/11/2026 | collab | Carrossel | Sua RNM vai vencer? (9 anos / 60 anos) | |
 | 26/11/2026 | collab | Reels MGM | Executivo estrangeiro vindo ao Brasil: 3 passos (~27 s) | Refeito mais lento a pedido |
 | 27/11/2026 | collab | Carrossel **animado** MGM | Sua empresa vai contratar um estrangeiro? | 1º carrossel com vídeos. Conferir se publicou certo |
+| 22/12/2026 | collab | Reels (vídeo real do evento + texto) | Virar português em 5 anos? Não mais (Lei Orgânica 1/2026: 7 anos) | 1º reels com o Dr. Caio em vídeo; trilha sintetizada; 18h |
 
 **MGM (antes deste agente):** "Viu o Globo Repórter? 5 pilares" teve 357 visualizações (notícia comentada funciona). As apresentações dos sócios (Caio 318, Marcia 203, Andrés 177) e "Seu gerente vai para o México" (226) também foram bem.
 
@@ -36,3 +37,4 @@ Atualize este arquivo a cada lote: quais temas já saíram (para não repetir), 
 - **Reels:** ritmo lento. Cada tela com texto PT e ES precisa de cerca de 5 s.
 - **Carrossel animado:** as palavras surgem uma a uma (não por digitação), com grifo dourado nas palavras-chave e 9 s por tela.
 - **Impulsionamento:** 1 vez por mês, R$ 30 a 50, pelo MGM. Por enquanto é só orgânico.
+- **Vídeo com o Dr. Caio:** aprovado (22/12/2026). Vídeo real dele em evento, sem áudio do local, com texto na tela. Terceiros: evitar rosto em close.
