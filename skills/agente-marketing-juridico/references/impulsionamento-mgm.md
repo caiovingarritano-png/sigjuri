@@ -32,6 +32,15 @@ No app: post → **Turbinar** → **Público** → **Criar seu próprio** → pr
 - **Interesses:** Imigração · Expatriados · Cidadania · Vistos
 - **Usar com posts:** naturalização, residência, apostila, reunião familiar
 
+### 4. `MGM · Brasileiros em Portugal`
+*Brasileiros que já moram em Portugal e vão pedir a nacionalidade.*
+- **Localização:** Portugal → Lisboa, Porto, Setúbal, Braga, Faro
+- **Idade:** 25 a 55
+- **Gênero:** todos
+- **Interesses:** Brasil · Cidadania · Imigração · Expatriados
+- **Usar com posts:** nacionalidade portuguesa, residência em Portugal
+- **1º uso:** Reels Portugal 7 anos, 26/12/2026 a 02/01/2027, R$ 15/dia por 8 dias (≈ R$ 120)
+
 ---
 
 ## Como turbinar (todo mês, 3 minutos)
