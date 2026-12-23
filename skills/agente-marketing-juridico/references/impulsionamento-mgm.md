@@ -79,3 +79,13 @@ O público que trouxer mensagem de cliente real vira o preferido.
 ---
 
 **⚠️ Antes do 1º impulsionamento:** confirme no app do **MGM** se o botão **Turbinar** aparece nos posts em collab. Se não aparecer, o post a turbinar precisa ser publicado direto pelo MGM (eu preparo e o senhor publica).
+
+---
+
+## Histórico de turbinados
+
+| Período | Post | Gasto aprox. | Alcance | Visitas ao perfil | Custo/visita | Observações |
+|---|---|---|---|---|---|---|
+| 04 a 07/12/2026 | Estático garritano.legal ("O que você pode fazer para...") | ≈ R$ 35 | 5.273 | 114 | R$ 0,31 | Metade do alcance foi no **Facebook** (2.497) e 65+ trouxe 20 visitas. Reels teve o melhor CTR (3,99%) com pouco alcance; feed do Instagram foi o pior (R$ 1,45/visita). Custo bom, retorno fraco: público largo demais e visitas sem intenção. |
+
+**Lições (23/12/2026):** turbinar **Reels**, posicionamento **só Instagram** (tirar Facebook), idade **25 a 55**, público **por tema** (não Brasil inteiro). Turbinar pelo **garritano.legal** (o botão não aparece na collab da MGM).
