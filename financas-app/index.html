@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Finanças Garritano</title>
-<meta name="claude:search" content="Finanças pessoais do Dr. Caio: saldo nos bancos, contas do mês, contas atrasadas, dívidas e diagnóstico, ligado à planilha do Google Sheets.">
+<title>Finanças do Caio</title>
+<meta name="claude:search" content="Finanças pessoais de Caio Garritano: saldo nos bancos, contas do mês, contas atrasadas, dívidas e diagnóstico, ligado à planilha do Google Sheets.">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -223,7 +223,7 @@ function mapTab(v){
 
 /* ---------- render ---------- */
 function renderTop(){
-  const h=new Date().getHours();$("hi").textContent=(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+", Dr. Caio";
+  const h=new Date().getHours();$("hi").textContent=(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+", Caio";
   const R=S.res;if(!R)return;
   const mes=tabLong(R.tab).split(" ")[0].toLowerCase();
   if(R.end<0){$("head").className="head bad";$("head").innerHTML=`Em ${esc(mes)} faltam <b class="num">${esc(brl0(-R.end))}</b> para fechar as contas.`}
