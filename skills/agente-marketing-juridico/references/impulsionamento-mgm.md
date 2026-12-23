@@ -32,14 +32,14 @@ No app: post → **Turbinar** → **Público** → **Criar seu próprio** → pr
 - **Interesses:** Imigração · Expatriados · Cidadania · Vistos
 - **Usar com posts:** naturalização, residência, apostila, reunião familiar
 
-### 4. `MGM · Brasileiros em Portugal`
-*Brasileiros que já moram em Portugal e vão pedir a nacionalidade.*
-- **Localização:** Portugal → Lisboa, Porto, Setúbal, Braga, Faro
+### 4. `Rota Portugal`
+*Um público só: brasileiros que querem ir para Portugal e os que já estão lá (decisão do Dr. Caio, 23/12/2026).*
+- **Localização:** Brasil → SP, RJ, MG, PR, SC, RS, DF + Portugal → Lisboa, Porto, Setúbal, Braga, Faro
 - **Idade:** 25 a 55
 - **Gênero:** todos
-- **Interesses:** Brasil · Cidadania · Imigração · Expatriados
-- **Usar com posts:** nacionalidade portuguesa, residência em Portugal
-- **1º uso:** Reels Portugal 7 anos, 26/12/2026 a 02/01/2027, R$ 15/dia por 8 dias (≈ R$ 120)
+- **Interesses:** Portugal · Lisboa · Cidadania europeia · Imigração · Expatriados (não usar "Brasil": no Brasil pega todo mundo)
+- **Posicionamento:** só Instagram
+- **1º uso:** Reels Portugal 7 anos, 26/12/2026 a 02/01/2027, R$ 15/dia por 8 dias (≈ R$ 120), pelo garritano.legal
 
 ---
 

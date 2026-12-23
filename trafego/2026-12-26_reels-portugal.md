@@ -33,11 +33,11 @@ Business Suite → Conteúdo → Instagram → Reels de Portugal → **Turbinar*
 | Campo | Escolha |
 |---|---|
 | Objetivo | Mais visitas ao perfil |
-| Público | Criar novo: **Brasileiros em Portugal** |
-| Localização | Portugal: Lisboa, Porto, Setúbal, Braga, Faro (+ raio da cidade) |
+| Público | Criar novo: **Rota Portugal** (um público só, mistura quem quer ir e quem já está lá) |
+| Localização | Brasil: SP, RJ, MG, PR, SC, RS, DF **+** Portugal: Lisboa, Porto, Setúbal, Braga, Faro |
 | Idade | 25 a 55 |
 | Gênero | Todos |
-| Interesses | Brasil · Cidadania · Imigração · Expatriados |
+| Interesses | Portugal · Lisboa · Cidadania europeia · Imigração · Expatriados (sem "Brasil": no Brasil isso pegaria todo mundo) |
 | Posicionamentos | **Só Instagram** (desmarcar Facebook e Messenger) |
 | Orçamento | R$ 15 por dia |
 | Duração | 8 dias (26/12 a 02/01) |
