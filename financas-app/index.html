@@ -72,6 +72,10 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;
 .bar.p i{background:var(--green)}.bar.cur i{outline:2px solid var(--ink);outline-offset:1px}
 .bar em{font-style:normal;font-size:10px;color:var(--soft);position:absolute;top:-16px;white-space:nowrap}
 .blab{display:flex;gap:4px;margin-top:6px}.blab span{flex:1;text-align:center;font-size:10px;color:var(--soft)}
+.todo{border-color:light-dark(#bcd3ff,#2c4778);background:light-dark(#f3f7ff,#121d33)}
+.todo .dot{background:var(--accent);color:#fff}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:0}.lg.g{background:var(--green)}.lg.r{background:var(--red)}
+.pair{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%}.pair i{flex:1;border-radius:4px 4px 0 0;min-height:2px}.pair .gi{background:var(--green)}.pair .ri{background:var(--red)}.pair.cur{background:light-dark(#eef2f8,#1b2540);border-radius:6px}
 .note{font-size:14px;color:var(--soft);margin-top:12px}
 .meter{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:8px}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
@@ -128,9 +132,10 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
 <main>
   <div class="status" id="status"></div>
   <section class="view" id="v-inicio">
-    <div class="card"><h2>O que está acontecendo</h2><ul class="diag" id="diag"><div class="skel"></div><div class="skel"></div><div class="skel"></div></ul></div>
+    <div class="card"><h2>O que está acontecendo <span class="tag" id="sit"></span></h2><ul class="diag" id="diag"><div class="skel"></div><div class="skel"></div><div class="skel"></div></ul></div>
+    <div class="card todo"><h2>O que fazer agora</h2><ul class="diag" id="todo"><div class="skel"></div><div class="skel"></div></ul></div>
     <div class="card"><h2>Próximas contas <small id="nextMonth"></small></h2><div id="next"><div class="skel"></div></div></div>
-    <div class="card"><h2>Sobra ou falta, mês a mês</h2><div id="bars"></div><p class="note" id="barsNote"></p></div>
+    <div class="card"><h2>Quanto entra x quanto sai <small><span class="lg g"></span>Entra <span class="lg r"></span>Sai</small></h2><div id="bars"></div><p class="note" id="barsNote"></p></div>
   </section>
   <section class="view" id="v-mes" hidden>
     <div class="chips" id="chips"></div>
@@ -177,10 +182,10 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
 
 <div id="toast" hidden></div>
 <script>
-const SRV="Google Sheets", SID="1Bj7GEH28JT0BdRLXO-ldmjFOC8Q1YmgcrUPJWfLzbcY", R_RES="RESUMO!A1:F49";
+const SRV="Google Sheets", SID="1Bj7GEH28JT0BdRLXO-ldmjFOC8Q1YmgcrUPJWfLzbcY", R_RES="RESUMO!A1:F55";
 const TABS=["DEZ 26","JAN 27","FEV 27","MAR 27","ABR 27","MAI 27","JUN 27","JUL 27","AGO 27","SET 27","OUT 27","NOV 27","DEZ 27"];
 const MN={JAN:"Janeiro",FEV:"Fevereiro",MAR:"Março",ABR:"Abril",MAI:"Maio",JUN:"Junho",JUL:"Julho",AGO:"Agosto",SET:"Setembro",OUT:"Outubro",NOV:"Novembro",DEZ:"Dezembro"};
-const CAT_OUT=["Moradia","Contas da casa","Celular","Mercado","Transporte","Saúde","Trabalho","Cartão de crédito","Empréstimos","Lazer","Pessoal","Outros"];
+const CAT_OUT=["Apartamento","Contas da casa","Celular","Mercado","Transporte","Saúde","Trabalho","Cartão de crédito","Empréstimos","Lazer","Pessoal","Outros"];
 const CAT_IN=["Honorários","Aluguel","Vendas","Outros"];
 const BANKCOL={"Nubank":"#820ad1","Caixa":"#005ca9","Banco do Brasil":"#c9a400","Bradesco":"#cc092f","Inter":"#ff7a00"};
 const $=id=>document.getElementById(id);
@@ -202,11 +207,12 @@ const cell=(v,r,c)=>(v[r]&&v[r][c]!=null)?String(v[r][c]):"";
 
 function mapRes(v){
   const banks=[];for(let r=3;r<=7;r++){const n=cell(v,r,0);if(n)banks.push({row:r+1,name:n,val:money(cell(v,r,1)),date:cell(v,r,2)})}
-  const months=[];for(let r=25;r<=37;r++)months.push({label:cell(v,r,0),in:money(cell(v,r,1)),out:money(cell(v,r,2)),net:money(cell(v,r,3))});
-  const debts=[];for(let r=41;r<=47;r++){const n=cell(v,r,0);if(n)debts.push({name:n,left:money(cell(v,r,1)),n:+cell(v,r,2)||0,end:cell(v,r,3)})}
+  const months=[];for(let r=31;r<=43;r++)months.push({label:cell(v,r,0),in:money(cell(v,r,1)),out:money(cell(v,r,2)),net:money(cell(v,r,3))});
+  const debts=[];for(let r=47;r<=53;r++){const n=cell(v,r,0);if(n)debts.push({name:n,left:money(cell(v,r,1)),n:+cell(v,r,2)||0,end:cell(v,r,3)})}
   const diag=[];for(let r=19;r<=22;r++){const t=cell(v,r,0);if(t)diag.push(t.replace(/^\d\.\s*/,""))}
+  const todo=[];for(let r=25;r<=28;r++){const t=cell(v,r,0);if(t)todo.push(t.replace(/^\d\.\s*/,""))}
   return{tab:cell(v,0,5)||guessTab(),banks,bankTotal:money(cell(v,9,1)),cash:money(cell(v,12,1)),toIn:money(cell(v,13,1)),toOut:money(cell(v,14,1)),end:money(cell(v,15,1)),late:money(cell(v,16,1)),
-    diag,months,total:{in:money(cell(v,38,1)),out:money(cell(v,38,2)),net:money(cell(v,38,3))},debts,debtTotal:money(cell(v,48,1))}
+    diag,todo,sit:cell(v,18,3).replace(/^SITUAÇÃO:\s*/i,""),months,total:{in:money(cell(v,44,1)),out:money(cell(v,44,2)),net:money(cell(v,44,3))},debts,debtTotal:money(cell(v,54,1))}
 }
 function mapTab(v){
   const item=(r,kind)=>({row:r+1,kind,day:parseInt(cell(v,r,0))||null,name:cell(v,r,1),cat:cell(v,r,2),val:money(cell(v,r,3)),done:cell(v,r,4).toUpperCase()==="TRUE",late:cell(v,r,5)==="Atrasada"});
@@ -228,15 +234,17 @@ function renderTop(){
 }
 function renderInicio(){
   const R=S.res;if(!R)return;
-  $("diag").innerHTML=R.diag.map((t,i)=>{const bad=/faltar|atrasad|depende/.test(t)&&!/Nenhuma/.test(t),ok=/fecha\.|Nenhuma/.test(t);return`<li><span class="dot ${bad&&i<2?"r":ok?"g":""}">${i+1}</span><span>${esc(t)}</span></li>`}).join("")||`<p class="empty">Sem dados.</p>`;
+  const sit=R.sit||"";$("sit").textContent=sit;$("sit").className="tag "+(/GRAVE/i.test(sit)?"r":/DIA/i.test(sit)?"g":"");
+  $("diag").innerHTML=R.diag.map((t,i)=>{const bad=/faltar|atrasad/.test(t)&&!/Nenhuma/.test(t);return`<li><span class="dot ${bad?"r":/Sobra|Nenhuma/.test(t)?"g":""}">${i+1}</span><span>${esc(t)}</span></li>`}).join("")||`<p class="empty">Sem dados.</p>`;
+  $("todo").innerHTML=R.todo.map((t,i)=>`<li><span class="dot">${i+1}</span><span>${esc(t)}</span></li>`).join("")||`<p class="empty">Sem dados.</p>`;
   const T=S.tabs[R.tab];$("nextMonth").textContent=tabLong(R.tab);
   if(!T){$("next").innerHTML='<div class="skel"></div>'}
   else{const open=T.outs.filter(o=>!o.done).sort((a,b)=>(b.late-a.late)||((a.day||99)-(b.day||99)));
     $("next").innerHTML=open.length?open.slice(0,6).map(o=>rowHTML(o,R.tab)).join("")+(open.length>6?`<p class="note">E mais ${open.length-6} na aba Mês.</p>`:""):`<p class="empty">Tudo pago neste mês.</p>`}
-  const mx=Math.max(1,...R.months.map(m=>Math.abs(m.net)));const ci=TABS.indexOf(R.tab);
-  $("bars").innerHTML=`<div class="bars">${R.months.map((m,i)=>`<div class="bar ${m.net>=0?"p":""} ${i===ci?"cur":""}" title="${esc(m.label)}: ${esc(brl(m.net))}"><em class="num">${i===ci||i===0?esc((m.net<0?"-":"")+(Math.abs(m.net)/1000).toFixed(1).replace(".",",")+"k"):""}</em><i style="height:${Math.max(3,Math.abs(m.net)/mx*100)}%"></i></div>`).join("")}</div><div class="blab">${R.months.map(m=>`<span>${esc(m.label.slice(0,1))}</span>`).join("")}</div>`;
+  const mx=Math.max(1,...R.months.map(m=>Math.max(m.in,m.out)));const ci=TABS.indexOf(R.tab);
+  $("bars").innerHTML=`<div class="bars">${R.months.map((m,i)=>`<div class="pair ${i===ci?"cur":""}" title="${esc(m.label)}: entra ${esc(brl0(m.in))}, sai ${esc(brl0(m.out))}"><i class="gi" style="height:${m.in/mx*100}%"></i><i class="ri" style="height:${m.out/mx*100}%"></i></div>`).join("")}</div><div class="blab">${R.months.map(m=>`<span>${esc(m.label.slice(0,1))}</span>`).join("")}</div>`;
   const need=Math.max(0,-R.total.net);
-  $("barsNote").innerHTML=need>0?`Vermelho = mês em que só o aluguel não paga as contas. Até dez/27 faltam <b class="neg num">${esc(brl0(need))}</b>, cerca de <b class="num">${esc(brl0(need/13))}</b> por mês de honorários.`:`Com o que está lançado, todos os meses fecham.`;
+  $("barsNote").innerHTML=need>0?`Onde a barra vermelha passa da verde, falta dinheiro. Até dez/27 faltam <b class="neg num">${esc(brl0(need))}</b>, cerca de <b class="num">${esc(brl0(need/13))}</b> por mês de honorários.`:`Com o que está lançado, todos os meses fecham.`;
 }
 function rowHTML(o,tab){
   const verb=o.kind==="in"?(o.done?"Recebido":"Marcar recebido"):(o.done?"Pago":"Marcar pago");
