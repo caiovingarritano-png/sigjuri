@@ -83,6 +83,7 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;
 .cat{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 0;font-size:15px}
 .cat .meter{grid-column:1/-1;margin-top:2px;height:6px}
 .bank{width:100%;text-align:left}
+.pick{border-radius:14px;padding:8px;margin-top:4px}.pick.sel{background:var(--bg);outline:2px solid var(--accent)}
 .bank .ico{flex:0 0 44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff}
 .status:empty{display:none}
 .status .msg{background:var(--amberbg);color:var(--amber);border-radius:14px;padding:14px;font-size:15px;margin-bottom:14px}
@@ -149,7 +150,7 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   </section>
   <section class="view" id="v-bancos" hidden>
     <div class="card"><h2>Saldo em cada banco <small>toque para atualizar</small></h2><div id="banks"></div></div>
-    <p class="note" style="padding:0 4px">Os bancos não deixam o app ler o saldo sozinho. Uma vez por semana (na revisão de quinta) abra cada app do banco e atualize aqui. Leva um minuto.</p>
+    <p class="note" style="padding:0 4px">O saldo anda sozinho: quando você marca Recebi, o valor entra no banco que escolher; quando marca Paguei, sai. Na quinta, confira com o app de cada banco e, se estiver diferente, toque no banco e corrija.</p>
   </section>
 </main>
 <button class="fab" id="fab" type="button" aria-label="Lançar conta ou entrada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -169,6 +170,7 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   <div class="two"><div><label class="f" for="aCat">Categoria</label><select class="in" id="aCat"></select></div>
   <div><label class="f" for="aMonth">Mês</label><select class="in" id="aMonth"></select></div></div>
   <label class="f" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px"><input type="checkbox" id="aDone" style="width:22px;height:22px"> <span id="aDoneL">Já paguei</span></label>
+  <div id="aBankWrap" hidden><label class="f" for="aBank" id="aBankL">Saiu de qual banco?</label><select class="in" id="aBank"></select></div>
   <button class="btn pri" id="aSave" type="submit">Salvar na planilha</button>
   <button class="btn ghost" type="button" data-close>Cancelar</button>
 </form></div>
@@ -179,6 +181,8 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   <button class="btn pri" id="bSave" type="submit">Salvar</button>
   <button class="btn ghost" type="button" data-close>Cancelar</button>
 </form></div>
+
+<div class="scrim" id="pickScrim" hidden><div class="sheet"><div class="grab"></div><h3 id="pTitle">Qual banco?</h3><div id="pList"></div><button class="btn ghost" type="button" data-close>Cancelar</button></div></div>
 
 <div id="toast" hidden></div>
 <script>
@@ -206,7 +210,7 @@ function parsePayload(r){let p=r&&r.payload;if(typeof p==="string"){const cut=p.
 const cell=(v,r,c)=>(v[r]&&v[r][c]!=null)?String(v[r][c]):"";
 
 function mapRes(v){
-  const banks=[];for(let r=3;r<=7;r++){const n=cell(v,r,0);if(n)banks.push({row:r+1,name:n,val:money(cell(v,r,1)),date:cell(v,r,2)})}
+  const banks=[];for(let r=3;r<=7;r++){const n=cell(v,r,0);if(n)banks.push({row:r+1,name:n,val:money(cell(v,r,1)),date:cell(v,r,2),base:money(cell(v,r,3))})}
   const months=[];for(let r=31;r<=43;r++)months.push({label:cell(v,r,0),in:money(cell(v,r,1)),out:money(cell(v,r,2)),net:money(cell(v,r,3))});
   const debts=[];for(let r=47;r<=53;r++){const n=cell(v,r,0);if(n)debts.push({name:n,left:money(cell(v,r,1)),n:+cell(v,r,2)||0,end:cell(v,r,3)})}
   const diag=[];for(let r=19;r<=22;r++){const t=cell(v,r,0);if(t)diag.push(t.replace(/^\d\.\s*/,""))}
@@ -215,7 +219,7 @@ function mapRes(v){
     diag,todo,sit:cell(v,18,3).replace(/^SITUAÇÃO:\s*/i,""),months,total:{in:money(cell(v,44,1)),out:money(cell(v,44,2)),net:money(cell(v,44,3))},debts,debtTotal:money(cell(v,54,1))}
 }
 function mapTab(v){
-  const item=(r,kind)=>({row:r+1,kind,day:parseInt(cell(v,r,0))||null,name:cell(v,r,1),cat:cell(v,r,2),val:money(cell(v,r,3)),done:cell(v,r,4).toUpperCase()==="TRUE",late:cell(v,r,5)==="Atrasada"});
+  const item=(r,kind)=>({row:r+1,kind,day:parseInt(cell(v,r,0))||null,name:cell(v,r,1),cat:cell(v,r,2),val:money(cell(v,r,3)),done:cell(v,r,4).toUpperCase()==="TRUE",late:cell(v,r,5)==="Atrasada",bank:cell(v,r,6)});
   const ins=[],outs=[];for(let r=7;r<=12;r++){const i=item(r,"in");if(i.name)ins.push(i)}for(let r=15;r<=44;r++){const i=item(r,"out");if(i.name)outs.push(i)}
   const by=(a,b)=>(a.day||99)-(b.day||99);ins.sort(by);outs.sort(by);
   return{inT:money(cell(v,2,1)),inDone:money(cell(v,2,3)),outT:money(cell(v,3,1)),outDone:money(cell(v,3,3)),net:money(cell(v,4,1)),late:money(cell(v,4,3)),ins,outs}
@@ -249,7 +253,7 @@ function renderInicio(){
 function rowHTML(o,tab){
   const verb=o.kind==="in"?(o.done?"Recebido":"Marcar recebido"):(o.done?"Pago":"Marcar pago");
   return`<div class="row ${o.done?"done":""} ${o.late&&!o.done?"late":""}"><div class="day num"><b>${o.day??"–"}</b><small>dia</small></div>
-  <div class="what"><b>${esc(o.name)}</b><small>${esc(o.cat||"Sem categoria")}${o.late&&!o.done?'<span class="tag r">Atrasada</span>':""}</small></div>
+  <div class="what"><b>${esc(o.name)}</b><small>${esc(o.cat||"Sem categoria")}${o.done?" · "+esc(o.bank||"Nubank"):""}${o.late&&!o.done?'<span class="tag r">Atrasada</span>':""}</small></div>
   <div class="val num ${o.kind==="in"?"pos":""}">${esc(brl(o.val))}</div>
   <button class="chk ${o.done?"on":""}" type="button" aria-label="${esc(verb+", "+o.name)}" aria-pressed="${o.done}" data-tog="${esc(tab)}|${o.row}">${ICK}</button></div>`
 }
@@ -294,7 +298,7 @@ const OPT={cache:{staleTime:60000,gcTime:604800000},refetchInterval:300000};
 function watchMonths(){
   const want=new Set([S.cur,S.sel||S.cur]);
   for(const t of Object.keys(monthUnsub))if(!want.has(t)){try{monthUnsub[t]()}catch(e){}delete monthUnsub[t]}
-  for(const t of want)if(!monthUnsub[t])monthUnsub[t]=mcp.watchTool(SRV,"get_values",{spreadsheetId:SID,range:`'${t}'!A1:F45`},onTab(t),OPT);
+  for(const t of want)if(!monthUnsub[t])monthUnsub[t]=mcp.watchTool(SRV,"get_values",{spreadsheetId:SID,range:`'${t}'!A1:H45`},onTab(t),OPT);
 }
 function watch(){unsub.forEach(u=>{try{u()}catch(e){}});unsub=[mcp.watchTool(SRV,"get_values",{spreadsheetId:SID,range:R_RES},onRes,OPT)];watchMonths()}
 async function loadOnce(fresh){
@@ -302,7 +306,7 @@ async function loadOnce(fresh){
   const opt=fresh?{cache:{staleTime:0,gcTime:604800000,refresh:true}}:undefined;
   $("refresh").classList.add("spin");
   try{onRes({type:"data",result:await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:R_RES},opt)});
-    for(const t of new Set([S.cur,S.sel||S.cur]))onTab(t)({type:"data",result:await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:`'${t}'!A1:F45`},opt)})}
+    for(const t of new Set([S.cur,S.sel||S.cur]))onTab(t)({type:"data",result:await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:`'${t}'!A1:H45`},opt)})}
   catch(e){handleErr(e)}finally{$("refresh").classList.remove("spin")}
 }
 const read=async range=>parsePayload(await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range},{cache:false}));
@@ -312,32 +316,50 @@ async function after(){try{mcp.invalidate&&mcp.invalidate(SRV,"get_values")}catc
 let toastT,toastFn=null;
 function toast(t,act,fn){const el=$("toast");el.innerHTML=`<span>${esc(t)}</span>${act?`<button class="tbtn" type="button" id="toastAct">${esc(act)}</button>`:""}`;toastFn=fn||null;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;toastFn=null},act?8000:3200);const b=$("toastAct");if(b)b.onclick=()=>{el.hidden=true;const f=toastFn;toastFn=null;f&&f()}}
 
-async function setDone(tab,row,val,name){
+async function setDone(tab,row,val,name,bank){
   const v=(await read(`'${tab}'!A${row}:E${row}`))[0]||[];
   if(String(v[1]||"")!==name){toast("A planilha mudou. Atualizei, tente de novo.");await after();return false}
+  if(bank)await write(`'${tab}'!G${row}`,[[bank]]);
   await write(`'${tab}'!E${row}`,[[val]]);return true;
+}
+let pickCb=null;
+function pickBank(title,def,cb){
+  const names=(S.res&&S.res.banks.length?S.res.banks.map(b=>b.name):["Nubank","Caixa","Banco do Brasil","Bradesco","Inter"]);
+  $("pTitle").textContent=title;
+  $("pList").innerHTML=names.map(n=>`<button type="button" class="row bank pick ${n===def?"sel":""}" data-pick="${esc(n)}"><div class="ico" style="background:${BANKCOL[n]||"#475569"}">${esc(n[0])}</div><div class="what"><b>${esc(n)}</b>${n===def?"<small>último usado</small>":""}</div></button>`).join("");
+  pickCb=cb;$("pickScrim").hidden=false;
 }
 async function toggle(key){
   if(!mcp)return toast("Abra pelo Claude para gravar na planilha.");
   if(S.busy)return;const[tab,rs]=key.split("|"),row=+rs,T=S.tabs[tab];if(!T)return;
   const it=[...T.ins,...T.outs].find(o=>o.row===row);if(!it)return;
-  const nv=!it.done;S.busy=true;it.done=nv;renderAll();
-  try{if(!await setDone(tab,row,nv,it.name))return;
-    const w=it.kind==="in"?(nv?"Marcado como recebido":"Desmarcado"):(nv?"Marcado como pago":"Desmarcado");
-    toast(`${w}: ${it.name}`,"Desfazer",async()=>{try{await setDone(tab,row,!nv,it.name);toast("Desfeito.")}catch(e){toast("Não deu para desfazer.")}await after()});
+  if(!it.done){
+    const last=localStorage.getItem("fp_bank")||"Nubank";
+    pickBank(it.kind==="in"?`${it.name}: caiu em qual banco?`:`${it.name}: saiu de qual banco?`,it.bank||last,b=>{localStorage.setItem("fp_bank",b);doToggle(tab,row,it,true,b)});
+  } else doToggle(tab,row,it,false,null);
+}
+async function doToggle(tab,row,it,nv,bank){
+  S.busy=true;const oldBank=it.bank;it.done=nv;if(bank)it.bank=bank;renderAll();
+  try{if(!await setDone(tab,row,nv,it.name,bank))return;
+    const b=bank||it.bank||"Nubank";
+    const w=nv?(it.kind==="in"?`Recebido: ${brl(it.val)} entrou no ${b}`:`Pago: ${brl(it.val)} saiu do ${b}`):(it.kind==="in"?`Desmarcado: ${brl(it.val)} saiu do ${b}`:`Desmarcado: ${brl(it.val)} voltou ao ${b}`);
+    toast(w,"Desfazer",async()=>{try{await setDone(tab,row,!nv,it.name,null);toast("Desfeito.")}catch(e){toast("Não deu para desfazer.")}await after()});
     await after();
-  }catch(e){it.done=!nv;renderAll();toast("Não gravou. "+(e&&e.code==="approval_required"?"Autorize o acesso e tente de novo.":"Tente de novo."))}
+  }catch(e){it.done=!nv;it.bank=oldBank;renderAll();toast("Não gravou. "+(e&&e.code==="approval_required"?"Autorize o acesso e tente de novo.":"Tente de novo."))}
   finally{S.busy=false}
 }
 
 /* ---------- add ---------- */
 let addKind="out";
-function fillCats(){$("aCat").innerHTML=(addKind==="in"?CAT_IN:CAT_OUT).map(c=>`<option>${esc(c)}</option>`).join("");$("aDoneL").textContent=addKind==="in"?"Já recebi":"Já paguei";$("tOut").classList.toggle("on",addKind==="out");$("tIn").classList.toggle("on",addKind==="in")}
+function fillCats(){$("aCat").innerHTML=(addKind==="in"?CAT_IN:CAT_OUT).map(c=>`<option>${esc(c)}</option>`).join("");$("aDoneL").textContent=addKind==="in"?"Já recebi":"Já paguei";$("aBankL").textContent=addKind==="in"?"Caiu em qual banco?":"Saiu de qual banco?";$("tOut").classList.toggle("on",addKind==="out");$("tIn").classList.toggle("on",addKind==="in")}
 function openAdd(){
   $("aMonth").innerHTML=TABS.map(t=>`<option value="${t}" ${t===(S.sel||S.cur)?"selected":""}>${esc(tabLabel(t))}</option>`).join("");
   if(!$("aDay").value){const d=new Date();if(TABS.indexOf(S.sel||S.cur)===TABS.indexOf(S.cur))$("aDay").value=d.getDate()}
+  const names=S.res&&S.res.banks.length?S.res.banks.map(b=>b.name):["Nubank"];const last=localStorage.getItem("fp_bank")||"Nubank";
+  $("aBank").innerHTML=names.map(n=>`<option ${n===last?"selected":""}>${esc(n)}</option>`).join("");$("aBankWrap").hidden=!$("aDone").checked;
   fillCats();$("addScrim").hidden=false;setTimeout(()=>$("aDesc").focus(),120);
 }
+$("aDone").onchange=()=>{$("aBankWrap").hidden=!$("aDone").checked};
 $("tOut").onclick=()=>{addKind="out";fillCats()};$("tIn").onclick=()=>{addKind="in";fillCats()};
 $("addForm").onsubmit=async e=>{
   e.preventDefault();if(!mcp)return toast("Abra pelo Claude para gravar na planilha.");
@@ -349,8 +371,9 @@ $("addForm").onsubmit=async e=>{
     const v=await read(`'${tab}'!B${r0}:B${r1}`);let row=null;for(let i=0;i<=r1-r0;i++){if(!String((v[i]&&v[i][0])||"").trim()){row=r0+i;break}}
     if(!row){toast(addKind==="in"?"As 6 linhas de entrada desse mês estão cheias. Some duas na planilha.":"As linhas de contas desse mês estão cheias.");return}
     await write(`'${tab}'!A${row}:E${row}`,[[day,desc,cat,val,done]]);
-    $("addScrim").hidden=true;$("aDesc").value="";$("aVal").value="";$("aDone").checked=false;
-    toast(`Lançado em ${tabLabel(tab)}: ${desc}`,"Desfazer",async()=>{try{const c=(await read(`'${tab}'!B${row}`))[0]||[];if(String(c[0]||"")===desc){await write(`'${tab}'!A${row}:E${row}`,[["","","","",false]]);toast("Lançamento apagado.")}}catch(e){toast("Não deu para desfazer.")}await after()});
+    if(done){const bk=$("aBank").value;localStorage.setItem("fp_bank",bk);await write(`'${tab}'!G${row}`,[[bk]])}
+    $("addScrim").hidden=true;$("aDesc").value="";$("aVal").value="";$("aDone").checked=false;$("aBankWrap").hidden=true;
+    toast(`Lançado em ${tabLabel(tab)}: ${desc}`,"Desfazer",async()=>{try{const c=(await read(`'${tab}'!B${row}`))[0]||[];if(String(c[0]||"")===desc){await write(`'${tab}'!A${row}:E${row}`,[["","","","",false]]);await write(`'${tab}'!G${row}`,[[""]]);toast("Lançamento apagado.")}}catch(e){toast("Não deu para desfazer.")}await after()});
     S.sel=tab;watchMonths();await after();
   }catch(e){toast("Não gravou. Tente de novo.")}
   finally{$("aSave").disabled=false;$("aSave").textContent="Salvar na planilha"}
@@ -363,10 +386,11 @@ $("bankForm").onsubmit=async e=>{
   e.preventDefault();if(!mcp)return toast("Abra pelo Claude para gravar na planilha.");
   const val=parseInput($("bVal").value);if(isNaN(val))return toast("Valor inválido. Ex.: 1.250,00");
   const b=S.res.banks.find(x=>x.row===bankRow);$("bSave").disabled=true;
-  try{const c=(await read(`RESUMO!A${bankRow}:B${bankRow}`))[0]||[];if(String(c[0]||"")!==b.name){toast("A planilha mudou. Atualizei.");await after();return}
-    const d=new Date(),iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),old=b.val;
-    await write(`RESUMO!B${bankRow}:C${bankRow}`,[[val,iso]]);$("bankScrim").hidden=true;
-    toast(`${b.name}: ${brl(val)}`,"Desfazer",async()=>{try{await write(`RESUMO!B${bankRow}`,[[old]]);toast("Desfeito.")}catch(e){}await after()});
+  try{const c=(await read(`RESUMO!A${bankRow}:D${bankRow}`))[0]||[];if(String(c[0]||"")!==b.name){toast("A planilha mudou. Atualizei.");await after();return}
+    const now=money(c[1]),base=money(c[3]),moves=now-base,nb=Math.round((val-moves)*100)/100;
+    const d=new Date(),iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    await write(`RESUMO!C${bankRow}:D${bankRow}`,[[iso,nb]]);$("bankScrim").hidden=true;
+    toast(`${b.name}: ${brl(val)}`,"Desfazer",async()=>{try{await write(`RESUMO!D${bankRow}`,[[base]]);toast("Desfeito.")}catch(e){}await after()});
     await after();
   }catch(e){toast("Não gravou. Tente de novo.")}finally{$("bSave").disabled=false}
 };
@@ -375,8 +399,9 @@ $("bankForm").onsubmit=async e=>{
 function go(v){if(!["inicio","mes","dividas","bancos"].includes(v))v="inicio";S.view=v;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));window.scrollTo(0,0)}
 addEventListener("hashchange",()=>go(location.hash.slice(1)));
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-tog],[data-tab],[data-go],[data-bank],[data-close]");if(!t)return;
-  if(t.dataset.tog)toggle(t.dataset.tog);
+  const t=e.target.closest("[data-pick],[data-tog],[data-tab],[data-go],[data-bank],[data-close]");if(!t)return;
+  if(t.dataset.pick){$("pickScrim").hidden=true;const f=pickCb;pickCb=null;f&&f(t.dataset.pick)}
+  else if(t.dataset.tog)toggle(t.dataset.tog);
   else if(t.dataset.tab){S.sel=t.dataset.tab;renderMes();if(mcp)watchMonths()}
   else if(t.dataset.go){location.hash=t.dataset.go}
   else if(t.dataset.bank)openBank(+t.dataset.bank);
