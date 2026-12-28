@@ -82,6 +82,16 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;
 .bal{display:grid;grid-template-columns:64px 1fr auto;gap:8px 10px;align-items:center;font-size:15px}.bal .tr{height:14px;border-radius:7px;background:var(--bg);overflow:hidden}.bal .tr i{display:block;height:100%;border-radius:7px}
 .res{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.4}.res b{font-size:18px;display:block;margin-bottom:2px}.res.neg{background:var(--redbg)}.res.pos{background:var(--greenbg)}
 .tips li{flex-direction:column;gap:2px;padding-left:16px;position:relative}.tips li::before{content:"";position:absolute;left:0;top:16px;width:6px;height:6px;border-radius:50%;background:var(--amber)}.tips li:first-child::before{top:6px}.tips li.r::before{background:var(--red)}.tips li.g::before{background:var(--green)}.tips b{font-weight:700}.tips span{color:var(--soft);font-size:15px}
+.hs{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.hs b{font-size:28px;font-weight:800}.hs span{color:var(--soft);font-size:15px}
+.hseg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}.hseg i{height:10px;border-radius:5px;background:var(--line)}
+.hck{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start}.hck:first-of-type{border-top:0}
+.hck .mk{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px}
+.hck .mk.ok{background:var(--greenbg);color:var(--green)}.hck .mk.no{background:var(--redbg);color:var(--red)}.hck .mk.wait{background:var(--line);color:var(--soft)}
+.hck div{display:flex;flex-direction:column;gap:2px}.hck b{font-weight:700;font-size:15px}.hck small{color:var(--soft);font-size:14px}
+.cofbig{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}.cofbig b{font-size:28px;font-weight:800}.cofbig span{color:var(--soft);font-size:15px}
+.ptrack{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:12px}.ptrack i{display:block;height:100%;background:var(--green);border-radius:6px}
+.rule{background:var(--greenbg);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.4;margin-bottom:12px}.rule.no{background:var(--amberbg)}
+.w52{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;margin:6px 0 4px}.w52 i{aspect-ratio:1;border-radius:4px;background:var(--line)}.w52 i.f{background:var(--green)}.w52 i.c{outline:2px solid var(--amber);outline-offset:1px}
 .note{font-size:14px;color:var(--soft);margin-top:12px}
 .meter{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:8px}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
@@ -139,6 +149,8 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
 <main>
   <div class="status" id="status"></div>
   <section class="view" id="v-inicio">
+    <div class="card"><h2>Como estão as finanças <small id="hMonth"></small></h2><div id="health"><div class="skel"></div><div class="skel"></div></div></div>
+    <div class="card"><h2>Cofrinho <small id="cofMeta"></small></h2><div id="cof"><div class="skel"></div></div><button class="btn pri" type="button" id="guardBtn">Guardei dinheiro</button></div>
     <div class="card"><h2>O que está acontecendo <span class="tag" id="sit"></span></h2><ul class="diag" id="diag"><div class="skel"></div><div class="skel"></div><div class="skel"></div></ul></div>
     <div class="card todo"><h2>O que fazer agora</h2><ul class="diag" id="todo"><div class="skel"></div><div class="skel"></div></ul></div>
     <div class="card"><h2>Para equilibrar</h2><ul class="diag tips" id="tips"><div class="skel"></div></ul></div>
@@ -184,6 +196,13 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   <button class="btn ghost" type="button" data-close>Cancelar</button>
 </form></div>
 
+<div class="scrim" id="cofScrim" hidden><form class="sheet" id="cofForm" autocomplete="off">
+  <div class="grab"></div><h3>Guardei no cofrinho</h3><p class="hint" id="cofHint"></p>
+  <label class="f" for="cVal">Valor guardado</label><input class="in num" id="cVal" inputmode="decimal">
+  <label class="f" for="cObs">Observação (opcional)</label><input class="in" id="cObs" maxlength="60">
+  <button class="btn pri" id="cSave" type="submit">Guardar</button>
+  <button class="btn ghost" type="button" data-close>Cancelar</button>
+</form></div>
 <div class="scrim" id="bankScrim" hidden><form class="sheet" id="bankForm" autocomplete="off">
   <div class="grab"></div><h3>Saldos de hoje</h3><p class="hint">Digite o que aparece no app de cada banco agora.</p>
   <div id="bFields"></div>
@@ -206,7 +225,7 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
 
 <div id="toast" hidden></div>
 <script>
-const SRV="Google Sheets", SID="1Bj7GEH28JT0BdRLXO-ldmjFOC8Q1YmgcrUPJWfLzbcY", R_RES="RESUMO!A1:F55";
+const SRV="Google Sheets", SID="1Bj7GEH28JT0BdRLXO-ldmjFOC8Q1YmgcrUPJWfLzbcY", R_RES="RESUMO!A1:F55", R_COF="COFRINHO!A1:D300", START52=new Date(2026,11,28).getTime();
 const TABS=["DEZ 26","JAN 27","FEV 27","MAR 27","ABR 27","MAI 27","JUN 27","JUL 27","AGO 27","SET 27","OUT 27","NOV 27","DEZ 27"];
 const MN={JAN:"Janeiro",FEV:"Fevereiro",MAR:"Março",ABR:"Abril",MAI:"Maio",JUN:"Junho",JUL:"Julho",AGO:"Agosto",SET:"Setembro",OUT:"Outubro",NOV:"Novembro",DEZ:"Dezembro"};
 const CAT_OUT=["Apartamento","Contas da casa","Celular","Mercado","Transporte","Saúde","Trabalho","Cartão de crédito","Empréstimos","Lazer","Pessoal","Outros"];
@@ -223,7 +242,7 @@ const tabLong=t=>{const[m,y]=t.split(" ");return MN[m]+" 20"+y};
 const ICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 function guessTab(){const d=new Date(),y=d.getFullYear(),m=d.getMonth();if(y<2027)return"DEZ 26";if(y>2027)return"DEZ 27";return Object.keys(MN)[m]+" 27"}
 
-const S={res:null,tabs:{},cur:guessTab(),sel:null,view:"inicio",busy:false};
+const S={res:null,cof:null,tabs:{},cur:guessTab(),sel:null,view:"inicio",busy:false};
 let mcp=null, unsub=[], monthUnsub={};
 
 function parsePayload(r){let p=r&&r.payload;if(typeof p==="string"){const cut=p.split(/\n\n\[/)[0];try{p=JSON.parse(cut)}catch(e){p=null}}if(p&&p.values)return p.values;if(p&&p.content&&p.content.values)return p.content.values;return[]}
@@ -257,7 +276,7 @@ function renderTop(){
   $("figLate").classList.toggle("r",R.late>0);
 }
 function renderInicio(){
-  const R=S.res;if(!R)return;
+  const R=S.res;if(!R)return;renderSaude();
   const sit=R.sit||"";$("sit").textContent=sit;$("sit").className="tag "+(/GRAVE/i.test(sit)?"r":/DIA/i.test(sit)?"g":"");
   $("diag").innerHTML=R.diag.map((t,i)=>{const bad=/faltar|atrasad/.test(t)&&!/Nenhuma/.test(t);return`<li><span class="dot ${bad?"r":/Sobra|Nenhuma/.test(t)?"g":""}">${i+1}</span><span>${esc(t)}</span></li>`}).join("")||`<p class="empty">Sem dados.</p>`;
   $("todo").innerHTML=R.todo.map((t,i)=>`<li><span class="dot">${i+1}</span><span>${esc(t)}</span></li>`).join("")||`<p class="empty">Sem dados.</p>`;
@@ -270,6 +289,32 @@ function renderInicio(){
   $("bars").innerHTML=`<div class="bars">${R.months.map((m,i)=>`<div class="pair ${i===ci?"cur":""}" title="${esc(m.label)}: entra ${esc(brl0(m.in))}, sai ${esc(brl0(m.out))}"><i class="gi" style="height:${m.in/mx*100}%"></i><i class="ri" style="height:${m.out/mx*100}%"></i></div>`).join("")}</div><div class="blab">${R.months.map(m=>`<span>${esc(m.label.slice(0,1))}</span>`).join("")}</div>`;
   const need=Math.max(0,-R.total.net);
   $("barsNote").innerHTML=need>0?`Onde a barra vermelha passa da verde, falta dinheiro. Até dez/27 faltam <b class="neg num">${esc(brl0(need))}</b>, cerca de <b class="num">${esc(brl0(need/13))}</b> por mês de honorários.`:`Com o que está lançado, todos os meses fecham.`;
+}
+function tabMY(tab){const i=TABS.indexOf(tab);return i<=0?[12,2026]:[i,2027]}
+function cofMonth(tab){if(!S.cof)return 0;const[m,y]=tabMY(tab);return S.cof.rows.filter(o=>{const p=o.date.split("/");return +p[1]===m&&+p[2]===y}).reduce((a,o)=>a+o.val,0)}
+function renderSaude(){
+  const R=S.res,T=S.tabs[R.tab],C=S.cof;if(!T){$("health").innerHTML='<div class="skel"></div>';return}
+  const mes=tabLong(R.tab).split(" ")[0].toLowerCase();$("hMonth").textContent=tabLong(R.tab);
+  const guard=cofMonth(R.tab),dev=T.inDone/10,saved=C?C.saved:0;
+  const ck=[];
+  ck.push(T.inT>0?[T.outT<T.inT?"ok":"no","Gastar menos do que entra",`Para cada R$ 100 que entram em ${mes}, saem R$ ${Math.round(T.outT/T.inT*100)}.`]:["no","Gastar menos do que entra",`Nenhuma entrada lançada em ${mes}, e as contas somam ${brl0(T.outT)}.`]);
+  ck.push([R.late>0.004?"no":"ok","Nenhuma conta atrasada",R.late>0.004?`${brl0(R.late)} em atraso, com juros correndo.`:"Tudo em dia."]);
+  ck.push(R.tab==="DEZ 26"?["wait","Guardar 10% do que entra","Começa em janeiro: de cada entrada, 10% vai primeiro para o cofrinho."]:T.inDone>0?[guard>=dev-0.005?"ok":"no","Guardar 10% do que entra",`Entrou ${brl(T.inDone)}: guardar ${brl(dev)}. Guardado no mês: ${brl(guard)}.`]:["wait","Guardar 10% do que entra","Assim que entrar dinheiro, 10% vai para o cofrinho antes das contas."]);
+  const need=T.outT||1;ck.push([saved>=need?"ok":"no","Reserva de 1 mês de contas",`${brl0(saved)} de ${brl0(need)} (${Math.min(100,Math.round(saved/need*100))}%).`]);
+  const n=ck.filter(c=>c[0]==="ok").length,[w,cl]=n===4?["Equilibradas","var(--green)"]:n===3?["Quase lá","var(--green)"]:n===2?["Atenção","var(--amber)"]:["No vermelho","var(--red)"];
+  $("health").innerHTML=`<div class="hs"><b style="color:${cl}">${w}</b><span>${n} de 4 em dia</span></div><div class="hseg">${ck.map(c=>`<i style="${c[0]==="ok"?"background:"+cl:""}"></i>`).join("")}</div>`
+   +ck.map(([k,h,t])=>`<div class="hck"><span class="mk ${k}" aria-label="${k==="ok"?"Em dia":k==="no"?"Não":"Aguardando"}">${k==="ok"?"✓":k==="no"?"✕":"–"}</span><div><b>${esc(h)}</b><small>${esc(t)}</small></div></div>`).join("");
+  // cofrinho
+  if(!C){$("cof").innerHTML=`<p class="empty">Cofrinho não encontrado na planilha.</p>`;return}
+  const k=C.meta/1378,wk=Math.min(52,Math.max(1,Math.floor((Date.now()-START52)/6048e5)+1)),pace=k*wk*(wk+1)/2;
+  let filled=0;while(filled<52&&k*(filled+1)*(filled+2)/2<=saved+0.005)filled++;
+  $("cofMeta").textContent="meta "+brl0(C.meta)+" até dez/27";
+  const rest=R.tab==="DEZ 26"?0:Math.max(0,dev-guard);
+  $("cof").innerHTML=`<div class="cofbig"><b class="num">${esc(brl(saved))}</b><span>${Math.round(Math.min(1,saved/C.meta)*100)}% da meta</span></div><div class="ptrack"><i style="width:${Math.min(100,saved/C.meta*100)}%"></i></div>`
+   +`<div class="rule ${rest>0.004?"no":""}">${R.tab!=="DEZ 26"&&T.inDone>0?(rest>0.004?`Entrou ${esc(brl(T.inDone))} em ${mes}. Guarde <b>${esc(brl(rest))}</b> antes de pagar as contas. Você se vira com os outros 90%.`:`Os 10% de ${mes} estão guardados.`):`Regra: entrou dinheiro, 10% vai primeiro para o cofrinho. Entrou R$ 1.000, guarda R$ 100. Entrou R$ 100, guarda R$ 10.`}</div>`
+   +`<h2 style="margin:4px 0 0">52 semanas <small>semana ${wk} de 52</small></h2><div class="w52" role="img" aria-label="${filled} de 52 semanas cumpridas">${Array.from({length:52},(_,i)=>`<i class="${i<filled?"f":""} ${i===wk-1?"c":""}"></i>`).join("")}</div>`
+   +`<p class="note">Semana 1 guarda ${esc(brl(k))}, a semana 2 ${esc(brl(2*k))}, e assim sobe até ${esc(brl(52*k))} na última. No ritmo, até esta semana seriam ${esc(brl(pace))}. ${saved>=pace-0.005?"Você está em dia.":`Faltam ${esc(brl(pace-saved))} para alcançar.`}</p>`;
+  $("guardBtn").dataset.sug=(rest>0.004?rest:Math.max(k*wk,1)).toFixed(2);
 }
 function tips(R,T){
   const out=[],ci=TABS.indexOf(R.tab),mes=tabLong(R.tab).split(" ")[0].toLowerCase(),nx=R.months[ci+1];
@@ -338,19 +383,22 @@ function onRes(ev){if(ev.type!=="data")return handleErr(ev.error);const v=parseP
   if(S.res.tab!==S.cur){S.cur=S.res.tab;watchMonths()}renderAll()}
 const onTab=t=>ev=>{if(ev.type!=="data")return handleErr(ev.error);const v=parsePayload(ev.result);if(!v.length)return;S.tabs[t]=mapTab(v);clearStatus();renderAll()};
 const OPT={cache:{staleTime:60000,gcTime:604800000},refetchInterval:300000};
+function mapCof(v){const rows=[];for(let r=9;r<v.length;r++){const d=cell(v,r,0),x=money(cell(v,r,1));if(d||x)rows.push({row:r+1,date:String(d||""),val:x,obs:cell(v,r,3)})}
+  return{meta:money(cell(v,2,1))||1750,saved:money(cell(v,3,1)),owed:money(cell(v,5,1)),rows,nextRow:Math.max(10,...rows.map(o=>o.row+1))}}
+function onCof(ev){if(ev.type!=="data")return;const v=parsePayload(ev.result);if(!v.length)return;S.cof=mapCof(v);if(S.res)renderAll()}
 function watchMonths(){
   const want=new Set([S.cur,S.sel||S.cur]);
   for(const t of Object.keys(monthUnsub))if(!want.has(t)){try{monthUnsub[t]()}catch(e){}delete monthUnsub[t]}
   for(const t of want)if(!monthUnsub[t])monthUnsub[t]=mcp.watchTool(SRV,"get_values",{spreadsheetId:SID,range:`'${t}'!A1:H45`},onTab(t),OPT);
 }
-function watch(){unsub.forEach(u=>{try{u()}catch(e){}});unsub=[mcp.watchTool(SRV,"get_values",{spreadsheetId:SID,range:R_RES},onRes,OPT)];watchMonths()}
+function watch(){unsub.forEach(u=>{try{u()}catch(e){}});unsub=[mcp.watchTool(SRV,"get_values",{spreadsheetId:SID,range:R_RES},onRes,OPT),mcp.watchTool(SRV,"get_values",{spreadsheetId:SID,range:R_COF},onCof,OPT)];watchMonths()}
 async function loadOnce(fresh){
   if(!mcp){showStatus("none");return}
   const opt=fresh?{cache:{staleTime:0,gcTime:604800000,refresh:true}}:undefined;
   $("refresh").classList.add("spin");
   try{const ts=[...new Set([S.cur,S.sel||S.cur])];
-    const[res,...tabs]=await Promise.all([mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:R_RES},opt),...ts.map(t=>mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:`'${t}'!A1:H45`},opt))]);
-    ts.forEach((t,i)=>{const v=parsePayload(tabs[i]);if(v.length)S.tabs[t]=mapTab(v)});onRes({type:"data",result:res})}
+    const[res,cof,...tabs]=await Promise.all([mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:R_RES},opt),mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:R_COF},opt).catch(()=>null),...ts.map(t=>mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:`'${t}'!A1:H45`},opt))]);
+    if(cof)onCof({type:"data",result:cof});ts.forEach((t,i)=>{const v=parsePayload(tabs[i]);if(v.length)S.tabs[t]=mapTab(v)});onRes({type:"data",result:res})}
   catch(e){handleErr(e)}finally{$("refresh").classList.remove("spin")}
 }
 const read=async range=>parsePayload(await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range},{cache:false}));
@@ -406,6 +454,21 @@ $("addForm").onsubmit=async e=>{
     S.sel=tab;watchMonths();await after();
   }catch(e){toast("Não gravou. Tente de novo.")}
   finally{$("aSave").disabled=false;$("aSave").textContent="Salvar na planilha"}
+};
+
+/* ---------- cofrinho ---------- */
+$("guardBtn").onclick=()=>{if(!S.cof)return toast("Cofrinho não encontrado na planilha.");const sug=+($("guardBtn").dataset.sug||0);$("cVal").value=sug.toFixed(2).replace(".",",");$("cObs").value="";
+  const T=S.res&&S.tabs[S.res.tab];$("cofHint").textContent=T&&T.inDone>0&&S.res.tab!=="DEZ 26"?`10% do que entrou neste mês: ${brl(T.inDone/10)}. Retirada: use valor negativo.`:"Pode guardar qualquer valor. Retirada: use valor negativo.";$("cofScrim").hidden=false};
+$("cofForm").onsubmit=async e=>{
+  e.preventDefault();if(!mcp)return toast("Abra pelo Claude para gravar na planilha.");
+  const val=parseInput($("cVal").value);if(isNaN(val)||val===0)return toast("Valor inválido. Ex.: 50,00");
+  $("cSave").disabled=true;
+  try{const v=await read("COFRINHO!A10:B300");let r=10;for(let i=0;i<v.length;i++){if(String((v[i]||[])[0]||"")||String((v[i]||[])[1]||""))r=i+11}
+    const d=new Date(),iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    await write(`COFRINHO!A${r}:D${r}`,[[iso,val,"",$("cObs").value.trim()]]);$("cofScrim").hidden=true;
+    toast(val>0?`Guardado: ${brl(val)}`:`Retirado: ${brl(-val)}`,"Desfazer",async()=>{try{await write(`COFRINHO!A${r}:D${r}`,[["","","",""]]);toast("Desfeito.")}catch(e){toast("Não deu para desfazer.")}await after()});
+    await after();
+  }catch(e){toast("Não gravou. Tente de novo.")}finally{$("cSave").disabled=false}
 };
 
 /* ---------- banks ---------- */
