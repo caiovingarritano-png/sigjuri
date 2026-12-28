@@ -81,6 +81,7 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;
 .pair{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%}.pair i{flex:1;border-radius:4px 4px 0 0;min-height:2px}.pair .gi{background:var(--green)}.pair .ri{background:var(--red)}.pair.cur{background:light-dark(#eef2f8,#1b2540);border-radius:6px}
 .bal{display:grid;grid-template-columns:64px 1fr auto;gap:8px 10px;align-items:center;font-size:15px}.bal .tr{height:14px;border-radius:7px;background:var(--bg);overflow:hidden}.bal .tr i{display:block;height:100%;border-radius:7px}
 .res{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.4}.res b{font-size:18px;display:block;margin-bottom:2px}.res.neg{background:var(--redbg)}.res.pos{background:var(--greenbg)}
+.tips li{flex-direction:column;gap:2px;padding-left:16px;position:relative}.tips li::before{content:"";position:absolute;left:0;top:16px;width:6px;height:6px;border-radius:50%;background:var(--amber)}.tips li:first-child::before{top:6px}.tips li.r::before{background:var(--red)}.tips li.g::before{background:var(--green)}.tips b{font-weight:700}.tips span{color:var(--soft);font-size:15px}
 .note{font-size:14px;color:var(--soft);margin-top:12px}
 .meter{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:8px}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
@@ -140,6 +141,7 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   <section class="view" id="v-inicio">
     <div class="card"><h2>O que está acontecendo <span class="tag" id="sit"></span></h2><ul class="diag" id="diag"><div class="skel"></div><div class="skel"></div><div class="skel"></div></ul></div>
     <div class="card todo"><h2>O que fazer agora</h2><ul class="diag" id="todo"><div class="skel"></div><div class="skel"></div></ul></div>
+    <div class="card"><h2>Para equilibrar</h2><ul class="diag tips" id="tips"><div class="skel"></div></ul></div>
     <div class="card"><h2>Próximas contas <small id="nextMonth"></small></h2><div id="next"><div class="skel"></div></div></div>
     <div class="card"><h2>Quanto entra x quanto sai <small><span class="lg g"></span>Entra <span class="lg r"></span>Sai</small></h2><div id="bars"></div><p class="note" id="barsNote"></p></div>
   </section>
@@ -177,7 +179,7 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   <div class="two"><div><label class="f" for="aCat">Categoria</label><select class="in" id="aCat"></select></div>
   <div><label class="f" for="aMonth">Mês</label><select class="in" id="aMonth"></select></div></div>
   <label class="f" style="display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px"><input type="checkbox" id="aDone" style="width:22px;height:22px"> <span id="aDoneL">Já paguei</span></label>
-  <div id="aBankWrap" hidden><label class="f" for="aBank" id="aBankL">Saiu de qual banco?</label><select class="in" id="aBank"></select></div>
+
   <button class="btn pri" id="aSave" type="submit">Salvar na planilha</button>
   <button class="btn ghost" type="button" data-close>Cancelar</button>
 </form></div>
@@ -189,7 +191,7 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   <button class="btn ghost" type="button" data-close>Cancelar</button>
 </form></div>
 
-<div class="scrim" id="pickScrim" hidden><div class="sheet"><div class="grab"></div><h3 id="pTitle">Qual banco?</h3><div id="pList"></div><button class="btn ghost" type="button" data-close>Cancelar</button></div></div>
+
 
 <div class="scrim" id="editScrim" hidden><form class="sheet" id="editForm" autocomplete="off">
   <div class="grab"></div><h3 id="eTitle">Editar</h3><p class="hint" id="eHint"></p>
@@ -260,6 +262,7 @@ function renderInicio(){
   $("diag").innerHTML=R.diag.map((t,i)=>{const bad=/faltar|atrasad/.test(t)&&!/Nenhuma/.test(t);return`<li><span class="dot ${bad?"r":/Sobra|Nenhuma/.test(t)?"g":""}">${i+1}</span><span>${esc(t)}</span></li>`}).join("")||`<p class="empty">Sem dados.</p>`;
   $("todo").innerHTML=R.todo.map((t,i)=>`<li><span class="dot">${i+1}</span><span>${esc(t)}</span></li>`).join("")||`<p class="empty">Sem dados.</p>`;
   const T=S.tabs[R.tab];$("nextMonth").textContent=tabLong(R.tab);
+  $("tips").innerHTML=T?tips(R,T).map(([k,h,t])=>`<li class="${k}"><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join(""):'<div class="skel"></div>';
   if(!T){$("next").innerHTML='<div class="skel"></div>'}
   else{const open=T.outs.filter(o=>!o.done).sort((a,b)=>(b.late-a.late)||((a.day||99)-(b.day||99)));
     $("next").innerHTML=open.length?open.slice(0,6).map(o=>rowHTML(o,R.tab)).join("")+(open.length>6?`<p class="note">E mais ${open.length-6} na aba Mês.</p>`:""):`<p class="empty">Tudo pago neste mês.</p>`}
@@ -267,6 +270,21 @@ function renderInicio(){
   $("bars").innerHTML=`<div class="bars">${R.months.map((m,i)=>`<div class="pair ${i===ci?"cur":""}" title="${esc(m.label)}: entra ${esc(brl0(m.in))}, sai ${esc(brl0(m.out))}"><i class="gi" style="height:${m.in/mx*100}%"></i><i class="ri" style="height:${m.out/mx*100}%"></i></div>`).join("")}</div><div class="blab">${R.months.map(m=>`<span>${esc(m.label.slice(0,1))}</span>`).join("")}</div>`;
   const need=Math.max(0,-R.total.net);
   $("barsNote").innerHTML=need>0?`Onde a barra vermelha passa da verde, falta dinheiro. Até dez/27 faltam <b class="neg num">${esc(brl0(need))}</b>, cerca de <b class="num">${esc(brl0(need/13))}</b> por mês de honorários.`:`Com o que está lançado, todos os meses fecham.`;
+}
+function tips(R,T){
+  const out=[],ci=TABS.indexOf(R.tab),mes=tabLong(R.tab).split(" ")[0].toLowerCase(),nx=R.months[ci+1];
+  if(T.inT>0){const r=Math.round(T.outT/T.inT*100);
+    out.push(r>100?["r",`Em ${mes}, para cada R$ 100 que entraram, saíram R$ ${r}.`,"Equilíbrio é gastar menos do que entra, seja qual for a renda. Quem não fecha a conta com pouco também não fecha com muito: o gasto cresce junto. O primeiro passo é fazer este número ficar abaixo de 100."]
+      :["g",`Em ${mes}, para cada R$ 100 que entraram, saíram R$ ${r}.`,"Está dentro da regra: saiu menos do que entrou. Separe a diferença no dia em que o dinheiro cai, antes que ela vire gasto."])}
+  else if(T.outT>0)out.push(["r",`Em ${mes} não há nenhuma entrada lançada, e as contas somam ${brl0(T.outT)}.`,"Lance cada honorário combinado, com a data prevista. Conta sem receita anotada é onde o mês desanda sem você perceber."]);
+  if(nx&&nx.net<0)out.push(["a",`${nx.label} começa faltando ${brl0(-nx.net)}.`,`O que entrar agora já tem dono: as contas de ${nx.label}. Deixe esse valor numa conta que você não usa no dia a dia e só mexa nele para pagar essas contas.`]);
+  const need=nx?nx.out:0;
+  if(need>0&&R.bankTotal<need){const d=Math.max(0,Math.floor(R.bankTotal/need*30));out.push(["a",`O dinheiro nos bancos (${brl0(R.bankTotal)}) cobre ${d} ${d===1?"dia":"dias"} das contas do próximo mês.`,`Primeira meta de reserva: 1 mês de contas (${brl0(need)}). Comece com um valor pequeno e fixo, todo mês, no dia em que entra dinheiro. O hábito vale mais que o tamanho do valor.`])}
+  const cc=T.outs.filter(o=>o.cat==="Cartão de crédito").reduce((a,o)=>a+o.val,0);
+  if(T.outT>0&&cc/T.outT>=0.2)out.push(["a",`Cartão de crédito é ${Math.round(cc/T.outT*100)}% das saídas de ${mes} (${brl0(cc)}).`,"Fatura é compra antiga sendo paga com o dinheiro de hoje. Antes de qualquer compra fora da lista, espere 48 horas. Se ainda fizer sentido, lance no app antes de pagar: ver o número tira o impulso."]);
+  const end=R.debts.filter(d=>d.left>0&&d.n>0&&d.n<=3).sort((a,b)=>a.n-b.n)[0];
+  if(end)out.push(["g",`${end.name} termina em ${end.end} e libera cerca de ${brl0(end.left/end.n)} por mês.`,"Quando acabar, não deixe essa folga virar gasto novo. Mantenha o mesmo padrão de vida e mande o valor para a reserva."]);
+  return out.slice(0,4);
 }
 function rowHTML(o,tab){
   const verb=o.kind==="in"?(o.done?"Recebido":"Marcar recebido"):(o.done?"Pago":"Marcar pago");
@@ -330,13 +348,14 @@ async function loadOnce(fresh){
   if(!mcp){showStatus("none");return}
   const opt=fresh?{cache:{staleTime:0,gcTime:604800000,refresh:true}}:undefined;
   $("refresh").classList.add("spin");
-  try{onRes({type:"data",result:await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:R_RES},opt)});
-    for(const t of new Set([S.cur,S.sel||S.cur]))onTab(t)({type:"data",result:await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:`'${t}'!A1:H45`},opt)})}
+  try{const ts=[...new Set([S.cur,S.sel||S.cur])];
+    const[res,...tabs]=await Promise.all([mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:R_RES},opt),...ts.map(t=>mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range:`'${t}'!A1:H45`},opt))]);
+    ts.forEach((t,i)=>{const v=parsePayload(tabs[i]);if(v.length)S.tabs[t]=mapTab(v)});onRes({type:"data",result:res})}
   catch(e){handleErr(e)}finally{$("refresh").classList.remove("spin")}
 }
 const read=async range=>parsePayload(await mcp.callTool(SRV,"get_values",{spreadsheetId:SID,range},{cache:false}));
 const write=(range,values)=>mcp.callTool(SRV,"update_values",{spreadsheetId:SID,range,values},{cache:false});
-async function after(){try{mcp.invalidate&&mcp.invalidate(SRV,"get_values")}catch(e){}await loadOnce(true)}
+async function after(){await loadOnce(true)}
 
 let toastT,toastFn=null;
 function toast(t,act,fn){const el=$("toast");el.innerHTML=`<span>${esc(t)}</span>${act?`<button class="tbtn" type="button" id="toastAct">${esc(act)}</button>`:""}`;toastFn=fn||null;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true;toastFn=null},act?8000:3200);const b=$("toastAct");if(b)b.onclick=()=>{el.hidden=true;const f=toastFn;toastFn=null;f&&f()}}
@@ -346,13 +365,6 @@ async function setDone(tab,row,val,name,bank){
   if(String(v[1]||"")!==name){toast("A planilha mudou. Atualizei, tente de novo.");await after();return false}
   if(bank)await write(`'${tab}'!G${row}`,[[bank]]);
   await write(`'${tab}'!E${row}`,[[val]]);return true;
-}
-let pickCb=null;
-function pickBank(title,def,cb){
-  const names=(S.res&&S.res.banks.length?S.res.banks.map(b=>b.name):["Nubank","Caixa","Banco do Brasil","Bradesco","Inter"]);
-  $("pTitle").textContent=title;
-  $("pList").innerHTML=names.map(n=>`<button type="button" class="row bank pick ${n===def?"sel":""}" data-pick="${esc(n)}"><div class="ico" style="background:${BANKCOL[n]||"#475569"}">${esc(n[0])}</div><div class="what"><b>${esc(n)}</b>${n===def?"<small>último usado</small>":""}</div></button>`).join("");
-  pickCb=cb;$("pickScrim").hidden=false;
 }
 async function toggle(key){
   if(!mcp)return toast("Abra pelo Claude para gravar na planilha.");
@@ -372,12 +384,10 @@ async function doToggle(tab,row,it,nv,bank){
 
 /* ---------- add ---------- */
 let addKind="out";
-function fillCats(){$("aCat").innerHTML=(addKind==="in"?CAT_IN:CAT_OUT).map(c=>`<option>${esc(c)}</option>`).join("");$("aDoneL").textContent=addKind==="in"?"Já recebi":"Já paguei";$("aBankL").textContent=addKind==="in"?"Caiu em qual banco?":"Saiu de qual banco?";$("tOut").classList.toggle("on",addKind==="out");$("tIn").classList.toggle("on",addKind==="in")}
+function fillCats(){$("aCat").innerHTML=(addKind==="in"?CAT_IN:CAT_OUT).map(c=>`<option>${esc(c)}</option>`).join("");$("aDoneL").textContent=addKind==="in"?"Já recebi":"Já paguei";$("tOut").classList.toggle("on",addKind==="out");$("tIn").classList.toggle("on",addKind==="in")}
 function openAdd(){
   $("aMonth").innerHTML=TABS.map(t=>`<option value="${t}" ${t===(S.sel||S.cur)?"selected":""}>${esc(tabLabel(t))}</option>`).join("");
   if(!$("aDay").value){const d=new Date();if(TABS.indexOf(S.sel||S.cur)===TABS.indexOf(S.cur))$("aDay").value=d.getDate()}
-  const names=S.res&&S.res.banks.length?S.res.banks.map(b=>b.name):["Nubank"];const last=localStorage.getItem("fp_bank")||"Nubank";
-  $("aBank").innerHTML=names.map(n=>`<option ${n===last?"selected":""}>${esc(n)}</option>`).join("");$("aBankWrap").hidden=true;
   fillCats();$("addScrim").hidden=false;setTimeout(()=>$("aDesc").focus(),120);
 }
 $("tOut").onclick=()=>{addKind="out";fillCats()};$("tIn").onclick=()=>{addKind="in";fillCats()};
@@ -391,7 +401,7 @@ $("addForm").onsubmit=async e=>{
     const v=await read(`'${tab}'!B${r0}:B${r1}`);let row=null;for(let i=0;i<=r1-r0;i++){if(!String((v[i]&&v[i][0])||"").trim()){row=r0+i;break}}
     if(!row){toast(addKind==="in"?"As 6 linhas de entrada desse mês estão cheias. Some duas na planilha.":"As linhas de contas desse mês estão cheias.");return}
     await write(`'${tab}'!A${row}:E${row}`,[[day,desc,cat,val,done]]);
-    $("addScrim").hidden=true;$("aDesc").value="";$("aVal").value="";$("aDone").checked=false;$("aBankWrap").hidden=true;
+    $("addScrim").hidden=true;$("aDesc").value="";$("aVal").value="";$("aDone").checked=false;
     toast(`Lançado em ${tabLabel(tab)}: ${desc}`,"Desfazer",async()=>{try{const c=(await read(`'${tab}'!B${row}`))[0]||[];if(String(c[0]||"")===desc){await write(`'${tab}'!A${row}:E${row}`,[["","","","",false]]);await write(`'${tab}'!G${row}`,[[""]]);toast("Lançamento apagado.")}}catch(e){toast("Não deu para desfazer.")}await after()});
     S.sel=tab;watchMonths();await after();
   }catch(e){toast("Não gravou. Tente de novo.")}
@@ -460,9 +470,8 @@ $("eDel").onclick=async()=>{
 function go(v){if(!["inicio","mes","dividas","bancos"].includes(v))v="inicio";S.view=v;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));window.scrollTo(0,0)}
 addEventListener("hashchange",()=>go(location.hash.slice(1)));
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-tog],[data-pick],[data-edit],[data-tab],[data-go],[data-bank],[data-close]");if(!t)return;
+  const t=e.target.closest("[data-tog],[data-edit],[data-tab],[data-go],[data-bank],[data-close]");if(!t)return;
   if(t.dataset.edit&&!t.dataset.tog){openEdit(t.dataset.edit)}
-  else if(t.dataset.pick){$("pickScrim").hidden=true;const f=pickCb;pickCb=null;f&&f(t.dataset.pick)}
   else if(t.dataset.tog)toggle(t.dataset.tog);
   else if(t.dataset.tab){S.sel=t.dataset.tab;renderMes();if(mcp)watchMonths()}
   else if(t.dataset.go){location.hash=t.dataset.go}
