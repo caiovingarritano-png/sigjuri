@@ -92,6 +92,10 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;
 .ptrack{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:12px}.ptrack i{display:block;height:100%;background:var(--green);border-radius:6px}
 .rule{background:var(--greenbg);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.4;margin-bottom:12px}.rule.no{background:var(--amberbg)}
 .w52{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;margin:6px 0 4px}.w52 i{aspect-ratio:1;border-radius:4px;background:var(--line)}.w52 i.f{background:var(--green)}.w52 i.c{outline:2px solid var(--amber);outline-offset:1px}
+.ftop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.ftop div{background:var(--bg);border-radius:12px;padding:10px}.ftop span{display:block;font-size:13px;color:var(--soft)}.ftop b{font-size:15px;white-space:nowrap}
+.fr{display:grid;grid-template-columns:52px 1fr 92px;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.fr.cur{background:var(--amberbg);margin:0 -10px;padding:10px;border-radius:10px;border-top-color:transparent}
+.fr .ml{font-weight:700;font-size:15px}.fr .bb{display:flex;flex-direction:column;gap:3px}.fr .bb i{display:block;height:7px;border-radius:4px}
+.fr .nv{text-align:right;font-weight:800;font-size:15px}.fr small{grid-column:2/4;color:var(--soft);font-size:13px}
 .note{font-size:14px;color:var(--soft);margin-top:12px}
 .meter{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:8px}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
@@ -167,6 +171,7 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
     <div class="card"><h2>Para onde foi o dinheiro</h2><div id="cats"></div></div>
   </section>
   <section class="view" id="v-dividas" hidden>
+    <div class="card"><h2>Entra, sai e quanto fica <small>mês a mês</small></h2><div id="flow"><div class="skel"></div></div></div>
     <div class="card"><h2>Quanto falta pagar <small>sem o financiamento do AP</small></h2><div id="debts"></div></div>
   </section>
   <section class="view" id="v-bancos" hidden>
@@ -363,8 +368,14 @@ function renderMes(){
 }
 function renderDividas(){
   const R=S.res;if(!R){$("debts").innerHTML='<div class="skel"></div>';return}
-  const mx=Math.max(1,...R.debts.map(d=>d.left));
-  $("debts").innerHTML=R.debts.map(d=>`<div class="row" style="flex-wrap:wrap"><div class="what"><b>${esc(d.name)}</b><small>${d.left>0?`${d.n} ${d.n===1?"parcela":"parcelas"} · termina ${esc(d.end)}`:"quitada"}</small></div><div class="val num ${d.left>0?"":"pos"}">${d.left>0?esc(brl(d.left)):"Quitada"}</div><div class="meter" style="flex-basis:100%;margin-top:0"><i style="width:${d.left/mx*100}%;background:${d.left>0?"var(--red)":"var(--green)"}"></i></div></div>`).join("")
+  const ci=Math.max(0,TABS.indexOf(R.tab)),ms=R.months.slice(ci),mx=Math.max(1,...ms.map(m=>Math.max(m.in,m.out)));
+  const ti=ms.reduce((a,m)=>a+m.in,0),to=ms.reduce((a,m)=>a+m.out,0);let acc=null;
+  const sg=v=>(v>=0?"+":"−")+brl0(Math.abs(v)).replace("-","");
+  $("flow").innerHTML=`<div class="ftop"><div><span>Entra</span><b class="num pos">${esc(brl0(ti))}</b></div><div><span>Sai</span><b class="num neg">${esc(brl0(to))}</b></div><div><span>Balanço</span><b class="num ${ti-to<0?"neg":"pos"}">${esc(sg(ti-to))}</b></div></div>`
+   +ms.map((m,i)=>{acc=i===0?R.end:acc+m.net;return`<div class="fr ${i===0?"cur":""}"><span class="ml">${esc(m.label)}</span><div class="bb"><i style="width:${m.in/mx*100}%;background:var(--green)" title="Entra ${esc(brl0(m.in))}"></i><i style="width:${m.out/mx*100}%;background:var(--red)" title="Sai ${esc(brl0(m.out))}"></i></div><span class="nv num ${m.net<0?"neg":"pos"}">${esc(sg(m.net))}</span><small>Entra ${esc(brl0(m.in))} · sai ${esc(brl0(m.out))} · ${acc<0?"no fim do mês, faltam":"no fim do mês, sobram"} <b class="${acc<0?"neg":"pos"}">${esc(brl0(Math.abs(acc)))}</b> no acumulado</small></div>`}).join("")
+   +`<p class="note">Verde é o que entra, vermelho o que sai, e o número à direita é o balanço do mês. O acumulado parte do dinheiro livre de hoje e soma mês a mês. Só conta o que está lançado: cada honorário que você lançar melhora estes números.</p>`;
+  const dmx=Math.max(1,...R.debts.map(d=>d.left));
+  $("debts").innerHTML=R.debts.map(d=>`<div class="row" style="flex-wrap:wrap"><div class="what"><b>${esc(d.name)}</b><small>${d.left>0?`${d.n} ${d.n===1?"parcela":"parcelas"} · termina ${esc(d.end)}`:"quitada"}</small></div><div class="val num ${d.left>0?"":"pos"}">${d.left>0?esc(brl(d.left)):"Quitada"}</div><div class="meter" style="flex-basis:100%;margin-top:0"><i style="width:${d.left/dmx*100}%;background:${d.left>0?"var(--red)":"var(--green)"}"></i></div></div>`).join("")
    +`<div class="total"><span>Total</span><span class="num">${esc(brl(R.debtTotal))}</span></div><p class="note">Cai sozinho conforme você marca as parcelas como pagas.</p>`;
 }
 function renderBancos(){
