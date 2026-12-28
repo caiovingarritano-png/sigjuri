@@ -44,6 +44,9 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;
 .dot.r{background:var(--redbg);color:var(--red)}.dot.g{background:var(--greenbg);color:var(--green)}
 .row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);min-height:60px}
 .row:first-of-type{border-top:0}
+[data-edit]{cursor:pointer}
+.btn.del{background:var(--redbg);color:var(--red);margin-top:8px}
+.hint{font-size:13px;color:var(--soft);margin:-4px 0 10px}
 .day{flex:0 0 44px;height:44px;border-radius:12px;background:var(--bg);display:grid;place-items:center;text-align:center;line-height:1}
 .day b{font-size:17px;display:block}.day small{font-size:10px;color:var(--soft);text-transform:uppercase}
 .what{flex:1;min-width:0}
@@ -184,6 +187,17 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
 
 <div class="scrim" id="pickScrim" hidden><div class="sheet"><div class="grab"></div><h3 id="pTitle">Qual banco?</h3><div id="pList"></div><button class="btn ghost" type="button" data-close>Cancelar</button></div></div>
 
+<div class="scrim" id="editScrim" hidden><form class="sheet" id="editForm" autocomplete="off">
+  <div class="grab"></div><h3 id="eTitle">Editar</h3><p class="hint" id="eHint"></p>
+  <label class="f" for="eDesc">Descrição</label><input class="in" id="eDesc" maxlength="80" required>
+  <div class="two"><div><label class="f" for="eVal">Valor (R$)</label><input class="in num" id="eVal" inputmode="decimal" required></div>
+  <div><label class="f" for="eDay">Dia</label><input class="in num" id="eDay" inputmode="numeric" maxlength="2" required></div></div>
+  <label class="f" for="eCat">Categoria</label><select class="in" id="eCat"></select>
+  <button class="btn pri" id="eSave" type="submit">Salvar alteração</button>
+  <button class="btn del" id="eDel" type="button">Apagar este lançamento</button>
+  <button class="btn ghost" type="button" data-close>Cancelar</button>
+</form></div>
+
 <div id="toast" hidden></div>
 <script>
 const SRV="Google Sheets", SID="1Bj7GEH28JT0BdRLXO-ldmjFOC8Q1YmgcrUPJWfLzbcY", R_RES="RESUMO!A1:F55";
@@ -252,7 +266,7 @@ function renderInicio(){
 }
 function rowHTML(o,tab){
   const verb=o.kind==="in"?(o.done?"Recebido":"Marcar recebido"):(o.done?"Pago":"Marcar pago");
-  return`<div class="row ${o.done?"done":""} ${o.late&&!o.done?"late":""}"><div class="day num"><b>${o.day??"–"}</b><small>dia</small></div>
+  return`<div class="row ${o.done?"done":""} ${o.late&&!o.done?"late":""}" data-edit="${esc(tab)}|${o.row}" role="button" tabindex="0" aria-label="${esc("Editar "+o.name)}"><div class="day num"><b>${o.day??"–"}</b><small>dia</small></div>
   <div class="what"><b>${esc(o.name)}</b><small>${esc(o.cat||"Sem categoria")}${o.done?" · "+esc(o.bank||"Nubank"):""}${o.late&&!o.done?'<span class="tag r">Atrasada</span>':""}</small></div>
   <div class="val num ${o.kind==="in"?"pos":""}">${esc(brl(o.val))}</div>
   <button class="chk ${o.done?"on":""}" type="button" aria-label="${esc(verb+", "+o.name)}" aria-pressed="${o.done}" data-tog="${esc(tab)}|${o.row}">${ICK}</button></div>`
@@ -395,12 +409,51 @@ $("bankForm").onsubmit=async e=>{
   }catch(e){toast("Não gravou. Tente de novo.")}finally{$("bSave").disabled=false}
 };
 
+/* ---------- edit ---------- */
+let editing=null;
+function openEdit(key){
+  const[tab,rs]=key.split("|"),row=+rs,T=S.tabs[tab];if(!T)return;
+  const it=[...T.ins,...T.outs].find(o=>o.row===row);if(!it)return;
+  editing={tab,row,it};
+  $("eTitle").textContent=it.kind==="in"?"Editar entrada":"Editar conta";
+  $("eHint").textContent=tabLong(tab)+(it.done?(it.kind==="in"?" · já recebida":" · já paga"):"");
+  $("eDesc").value=it.name;$("eVal").value=it.val.toFixed(2).replace(".",",");$("eDay").value=it.day||"";
+  const cats=it.kind==="in"?CAT_IN:CAT_OUT,list=cats.includes(it.cat)||!it.cat?cats:[it.cat,...cats];
+  $("eCat").innerHTML=list.map(c=>`<option ${c===it.cat?"selected":""}>${esc(c)}</option>`).join("");
+  $("editScrim").hidden=false;
+}
+async function checkRow(tab,row,name){const v=(await read(`'${tab}'!A${row}:D${row}`))[0]||[];if(String(v[1]||"")!==name){toast("A planilha mudou. Atualizei, tente de novo.");await after();return null}return v}
+$("editForm").onsubmit=async e=>{
+  e.preventDefault();if(!mcp)return toast("Abra pelo Claude para gravar na planilha.");if(!editing)return;
+  const{tab,row,it}=editing,desc=$("eDesc").value.trim(),val=parseInput($("eVal").value),day=parseInt($("eDay").value),cat=$("eCat").value;
+  if(!desc)return toast("Escreva a descrição.");if(!(val>0))return toast("Valor inválido. Ex.: 555,57");if(!(day>=1&&day<=31))return toast("Dia de 1 a 31.");
+  $("eSave").disabled=true;
+  try{const old=await checkRow(tab,row,it.name);if(!old)return;
+    const prev=[[it.day||"",it.name,it.cat,it.val]];
+    await write(`'${tab}'!A${row}:D${row}`,[[day,desc,cat,val]]);$("editScrim").hidden=true;
+    toast(`Alterado: ${desc} · ${brl(val)}`,"Desfazer",async()=>{try{await write(`'${tab}'!A${row}:D${row}`,prev);toast("Desfeito.")}catch(e){toast("Não deu para desfazer.")}await after()});
+    await after();
+  }catch(e){toast("Não gravou. Tente de novo.")}finally{$("eSave").disabled=false}
+};
+$("eDel").onclick=async()=>{
+  if(!mcp||!editing)return;const{tab,row,it}=editing;
+  if(!confirm(`Apagar "${it.name}" de ${tabLong(tab)}?`))return;
+  $("eDel").disabled=true;
+  try{const old=await checkRow(tab,row,it.name);if(!old)return;
+    const prev=[[it.day||"",it.name,it.cat,it.val,it.done]],prevBank=it.bank||"";
+    await write(`'${tab}'!A${row}:E${row}`,[["","","","",false]]);await write(`'${tab}'!G${row}`,[[""]]);$("editScrim").hidden=true;
+    toast(`Apagado: ${it.name}`,"Desfazer",async()=>{try{await write(`'${tab}'!A${row}:E${row}`,prev);if(prevBank)await write(`'${tab}'!G${row}`,[[prevBank]]);toast("Desfeito.")}catch(e){toast("Não deu para desfazer.")}await after()});
+    await after();
+  }catch(e){toast("Não apagou. Tente de novo.")}finally{$("eDel").disabled=false}
+};
+
 /* ---------- nav ---------- */
 function go(v){if(!["inicio","mes","dividas","bancos"].includes(v))v="inicio";S.view=v;document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));window.scrollTo(0,0)}
 addEventListener("hashchange",()=>go(location.hash.slice(1)));
 document.addEventListener("click",e=>{
-  const t=e.target.closest("[data-pick],[data-tog],[data-tab],[data-go],[data-bank],[data-close]");if(!t)return;
-  if(t.dataset.pick){$("pickScrim").hidden=true;const f=pickCb;pickCb=null;f&&f(t.dataset.pick)}
+  const t=e.target.closest("[data-tog],[data-pick],[data-edit],[data-tab],[data-go],[data-bank],[data-close]");if(!t)return;
+  if(t.dataset.edit&&!t.dataset.tog){openEdit(t.dataset.edit)}
+  else if(t.dataset.pick){$("pickScrim").hidden=true;const f=pickCb;pickCb=null;f&&f(t.dataset.pick)}
   else if(t.dataset.tog)toggle(t.dataset.tog);
   else if(t.dataset.tab){S.sel=t.dataset.tab;renderMes();if(mcp)watchMonths()}
   else if(t.dataset.go){location.hash=t.dataset.go}
