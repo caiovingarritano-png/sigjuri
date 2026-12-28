@@ -79,6 +79,8 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;
 .todo .dot{background:var(--accent);color:#fff}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:0}.lg.g{background:var(--green)}.lg.r{background:var(--red)}
 .pair{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%}.pair i{flex:1;border-radius:4px 4px 0 0;min-height:2px}.pair .gi{background:var(--green)}.pair .ri{background:var(--red)}.pair.cur{background:light-dark(#eef2f8,#1b2540);border-radius:6px}
+.bal{display:grid;grid-template-columns:64px 1fr auto;gap:8px 10px;align-items:center;font-size:15px}.bal .tr{height:14px;border-radius:7px;background:var(--bg);overflow:hidden}.bal .tr i{display:block;height:100%;border-radius:7px}
+.res{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.4}.res b{font-size:18px;display:block;margin-bottom:2px}.res.neg{background:var(--redbg)}.res.pos{background:var(--greenbg)}
 .note{font-size:14px;color:var(--soft);margin-top:12px}
 .meter{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:8px}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
@@ -143,11 +145,12 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   </section>
   <section class="view" id="v-mes" hidden>
     <div class="chips" id="chips"></div>
-    <div class="card"><h2 id="mTitle">Mês</h2><div class="trio" id="mTrio"></div></div>
+    <div class="card"><h2><span id="mTitle">Mês</span> <small>balanço</small></h2><div id="mBal"></div></div>
     <p class="note" style="margin:-4px 4px 12px">Toque numa conta ou entrada para editar ou apagar. A caixinha marca pago/recebido.</p>
     <div class="card"><h2>Entradas <small id="inSum"></small></h2><div id="inList"></div></div>
     <div class="card"><h2>Contas <small id="outSum"></small></h2><div id="outList"></div></div>
-    <div class="card"><h2>Por categoria</h2><div id="cats"></div></div>
+    <div class="card"><h2>De onde veio o dinheiro</h2><div id="catsIn"></div></div>
+    <div class="card"><h2>Para onde foi o dinheiro</h2><div id="cats"></div></div>
   </section>
   <section class="view" id="v-dividas" hidden>
     <div class="card"><h2>Quanto falta pagar <small>sem o financiamento do AP</small></h2><div id="debts"></div></div>
@@ -276,14 +279,19 @@ function renderMes(){
   const sel=S.sel||S.cur;
   $("chips").innerHTML=TABS.map(t=>`<button class="chip ${t===sel?"on":""}" type="button" data-tab="${t}">${esc(tabLabel(t))}</button>`).join("");
   const T=S.tabs[sel];$("mTitle").textContent=tabLong(sel);
-  if(!T){["mTrio","inList","outList","cats"].forEach(i=>$(i).innerHTML='<div class="skel"></div>');$("inSum").textContent=$("outSum").textContent="";return}
-  $("mTrio").innerHTML=`<div><span>Entra</span><b class="num pos">${esc(brl0(T.inT))}</b></div><div><span>Sai</span><b class="num">${esc(brl0(T.outT))}</b></div><div><span>${T.net<0?"Falta":"Sobra"}</span><b class="num ${T.net<0?"neg":"pos"}">${esc(brl0(Math.abs(T.net)))}</b></div>`;
+  if(!T){["mBal","inList","outList","cats","catsIn"].forEach(i=>$(i).innerHTML='<div class="skel"></div>');$("inSum").textContent=$("outSum").textContent="";return}
+  const mx=Math.max(1,T.inT,T.outT),pend=(T.outT-T.outDone)+(T.inT-T.inDone)>0.004;
+  const msg=T.net<0?(pend?`As contas do mês somam mais do que as entradas lançadas. Para fechar, precisa entrar mais ${brl(-T.net)} (honorários) ou usar o que já está no banco.`:`Saiu ${brl(-T.net)} a mais do que entrou. Essa diferença foi paga com o dinheiro que já estava no banco antes do mês.`):(T.net>0?(pend?`Se tudo o que está lançado acontecer, sobram ${brl(T.net)}.`:`Entrou mais do que saiu: sobraram ${brl(T.net)}.`):"Entrou exatamente o que saiu.");
+  $("mBal").innerHTML=`<div class="bal"><span>Entrou</span><div class="tr"><i style="width:${T.inT/mx*100}%;background:var(--green)"></i></div><b class="num pos">${esc(brl(T.inT))}</b><span>Saiu</span><div class="tr"><i style="width:${T.outT/mx*100}%;background:var(--red)"></i></div><b class="num neg">${esc(brl(T.outT))}</b></div>
+  <div class="res ${T.net<0?"neg":"pos"}"><b class="num ${T.net<0?"neg":"pos"}">${T.net<0?"Faltou ":"Sobrou "}${esc(brl(Math.abs(T.net)))}</b>${esc(msg)}</div>`;
   $("inSum").textContent=`${brl0(T.inDone)} de ${brl0(T.inT)} recebido`;
   $("outSum").textContent=`${brl0(T.outDone)} de ${brl0(T.outT)} pago`;
   $("inList").innerHTML=T.ins.length?T.ins.map(o=>rowHTML(o,sel)).join(""):`<p class="empty">Nenhuma entrada lançada. Use o botão + quando entrar honorário.</p>`;
   $("outList").innerHTML=T.outs.length?T.outs.map(o=>rowHTML(o,sel)).join(""):`<p class="empty">Nenhuma conta neste mês.</p>`;
   const c={};T.outs.forEach(o=>{const k=o.cat||"Outros";c[k]=(c[k]||0)+o.val});const tot=Object.values(c).reduce((a,b)=>a+b,0)||1;
-  $("cats").innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat"><span>${esc(k)}</span><b class="num">${esc(brl0(v))} <small style="color:var(--soft);font-weight:600">${Math.round(v/tot*100)}%</small></b><div class="meter"><i style="width:${v/tot*100}%"></i></div></div>`).join("")||`<p class="empty">Sem contas.</p>`;
+  const ci={};T.ins.forEach(o=>{const k=o.cat||"Outros";ci[k]=(ci[k]||0)+o.val});const ti=Object.values(ci).reduce((a,b)=>a+b,0)||1;
+  $("catsIn").innerHTML=Object.entries(ci).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat"><span>${esc(k)}</span><b class="num">${esc(brl0(v))} <small style="color:var(--soft);font-weight:600">${Math.round(v/ti*100)}%</small></b><div class="meter"><i style="width:${v/ti*100}%;background:var(--green)"></i></div></div>`).join("")||`<p class="empty">Nenhuma entrada lançada.</p>`;
+  $("cats").innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cat"><span>${esc(k)}</span><b class="num">${esc(brl0(v))} <small style="color:var(--soft);font-weight:600">${Math.round(v/tot*100)}%</small></b><div class="meter"><i style="width:${v/tot*100}%;background:var(--red)"></i></div></div>`).join("")||`<p class="empty">Sem contas.</p>`;
 }
 function renderDividas(){
   const R=S.res;if(!R){$("debts").innerHTML='<div class="skel"></div>';return}
