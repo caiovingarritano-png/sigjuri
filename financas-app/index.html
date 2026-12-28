@@ -96,6 +96,9 @@ main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;
 .fr{display:grid;grid-template-columns:52px 1fr 92px;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.fr.cur{background:var(--amberbg);margin:0 -10px;padding:10px;border-radius:10px;border-top-color:transparent}
 .fr .ml{font-weight:700;font-size:15px}.fr .bb{display:flex;flex-direction:column;gap:3px}.fr .bb i{display:block;height:7px;border-radius:4px}
 .fr .nv{text-align:right;font-weight:800;font-size:15px}.fr small{grid-column:2/4;color:var(--soft);font-size:13px}
+.lk{padding:10px 0;border-top:1px solid var(--line)}.lk:first-of-type{border-top:0}.lk .t{display:flex;justify-content:space-between;gap:8px;font-size:15px}.lk .t b{font-weight:700}
+.lk .tr{position:relative;height:10px;border-radius:5px;background:var(--line);margin-top:6px}.lk .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}.lk .tr u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.lk small{color:var(--soft);font-size:13px}.leakhead{border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:15px;line-height:1.4}.leakhead b{display:block;font-size:17px;margin-bottom:2px}.leakhead.r{background:var(--redbg)}.leakhead.g{background:var(--greenbg)}
 .note{font-size:14px;color:var(--soft);margin-top:12px}
 .meter{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;margin-top:8px}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:99px}
@@ -154,6 +157,7 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   <div class="status" id="status"></div>
   <section class="view" id="v-inicio">
     <div class="card"><h2>Como estão as finanças <small id="hMonth"></small></h2><div id="health"><div class="skel"></div><div class="skel"></div></div></div>
+    <div class="card"><h2>O que está comendo sua renda <small id="leakMonth"></small></h2><div id="leak"><div class="skel"></div></div></div>
     <div class="card"><h2>Alertas e dicas</h2><ul class="diag tips" id="tips"><div class="skel"></div></ul></div>
     <div class="card"><h2>Meta do ano <small id="cofMeta"></small></h2><div id="cof"><div class="skel"></div></div><button class="btn pri" type="button" id="guardBtn">Guardei dinheiro</button></div>
     <div class="card"><h2>O que está acontecendo <span class="tag" id="sit"></span></h2><ul class="diag" id="diag"><div class="skel"></div><div class="skel"></div><div class="skel"></div></ul></div>
@@ -297,8 +301,30 @@ function renderInicio(){
 }
 function tabMY(tab){const i=TABS.indexOf(tab);return i<=0?[12,2026]:[i,2027]}
 function cofMonth(tab){if(!S.cof)return 0;const[m,y]=tabMY(tab);return S.cof.rows.filter(o=>{const p=o.date.split("/");return +p[1]===m&&+p[2]===y}).reduce((a,o)=>a+o.val,0)}
+const GROUPS=[["Cartão e empréstimos",["Cartão de crédito","Empréstimos"],30,"Cada real de parcela é dinheiro de um mês que já passou. Nenhuma parcela nova até este número ficar abaixo de 30%. Quando uma dívida acabar, mande a folga para a reserva, não para gasto novo."],
+ ["Apartamento e casa",["Apartamento","Contas da casa"],35,"Moradia acima de 35% aperta todo o resto. O financiamento não se mexe, então o ajuste vem das contas da casa e de não assumir nenhum custo fixo novo."],
+ ["Mercado",["Mercado"],15,"Lista antes de sair, uma compra grande por semana e nada de ir ao mercado com fome. Mercado é onde o pouco repetido vira muito."],
+ ["Transporte",["Transporte"],10,"Some as corridas de aplicativo do mês. Costumam ser o vazamento que ninguém vê, porque cada uma parece pequena."],
+ ["Saúde",["Saúde"],10,"Saúde não se corta. Mas vale conferir se o plano ainda é o que cabe no seu momento."],
+ ["Lazer, restaurante e pessoal",["Lazer","Pessoal"],10,"É o gasto mais fácil de ajustar. Defina um teto por semana e pague no débito: acabou o teto, acabou a semana."],
+ ["Celular, trabalho e outros",["Celular","Trabalho","Outros"],10,"Revise assinaturas e gastos pequenos que se repetem todo mês."]];
+function renderLeak(R,T){
+  const mes=tabLong(R.tab).split(" ")[0].toLowerCase();$("leakMonth").textContent=tabLong(R.tab);
+  const base=T.inT>0?T.inT:0,sum=c=>T.outs.filter(o=>c.includes(o.cat||"Outros")).reduce((a,o)=>a+o.val,0);
+  if(!base){$("leak").innerHTML=`<div class="leakhead r"><b>Nenhuma entrada lançada em ${esc(mes)}</b>As contas somam ${esc(brl0(T.outT))}. Sem a entrada lançada, não dá para medir quanto cada gasto pesa. Lance os honorários previstos.</div>`;return}
+  const g=GROUPS.map(([n,c,lim,tip])=>{const v=sum(c);return{n,v,lim,tip,pct:v/base*100}}).filter(x=>x.v>0);
+  const over=g.filter(x=>x.pct>x.lim).sort((a,b)=>(b.pct-b.lim)-(a.pct-a.lim));
+  const tot=Math.round(T.outT/base*100),w=over[0];
+  let head=w?`<div class="leakhead r"><b>O que mais come sua renda: ${esc(w.n.toLowerCase())}, ${Math.round(w.pct)}% do que entra</b>O saudável é até ${w.lim}%. Em ${esc(mes)} são ${esc(brl0(w.v))}, uns ${esc(brl0(w.v-base*w.lim/100))} acima do limite. ${esc(w.tip)}</div>`
+    :`<div class="leakhead g"><b>Nenhum grupo passou do limite saudável</b>Cada tipo de gasto está dentro do que a renda de ${esc(mes)} aguenta.</div>`;
+  if(tot>100)head+=`<p class="note" style="margin:0 0 6px">No total, sai ${tot}% do que entra: o mês fecha faltando ${esc(brl0(T.outT-base))}.${over.length>1?` Também passaram do limite: ${esc(over.slice(1).map(x=>x.n.toLowerCase()).join(", "))}.`:""}</p>`;
+  const sc=Math.max(100,...g.map(y=>y.pct));
+  $("leak").innerHTML=head+g.sort((a,b)=>b.pct-a.pct).map(x=>{const bad=x.pct>x.lim;return`<div class="lk"><div class="t"><b>${esc(x.n)}</b><span class="num ${bad?"neg":""}">${esc(brl0(x.v))} · ${Math.round(x.pct)}%</span></div><div class="tr"><i style="width:${Math.min(100,x.pct/sc*100)}%;background:${bad?"var(--red)":"var(--green)"}"></i><u style="left:${x.lim/sc*100}%"></u></div><small>${bad?"Passou do limite de "+x.lim+"%":"Dentro do limite de "+x.lim+"%"}</small></div>`}).join("")
+   +`<p class="note">O traço na barra marca o limite saudável de cada grupo, em % do que entra no mês. A fatura do cartão junta tudo: o que está dentro dela (restaurante, aplicativo, delivery) só aparece abrindo a fatura.</p>`;
+}
 function renderSaude(){
   const R=S.res,T=S.tabs[R.tab],C=S.cof;if(!T){$("health").innerHTML='<div class="skel"></div>';return}
+  renderLeak(R,T);
   const mes=tabLong(R.tab).split(" ")[0].toLowerCase();$("hMonth").textContent=tabLong(R.tab);
   const guard=cofMonth(R.tab),dev=T.inDone/10,saved=C?C.saved:0;
   const ck=[];
