@@ -334,7 +334,10 @@ function tips(R,T){
   const need=nx?nx.out:0;
   if(need>0&&R.bankTotal<need){const d=Math.max(0,Math.floor(R.bankTotal/need*30));out.push(["a",`O dinheiro nos bancos (${brl0(R.bankTotal)}) cobre ${d} ${d===1?"dia":"dias"} das contas do próximo mês.`,`Primeira meta de reserva: 1 mês de contas (${brl0(need)}). Comece com um valor pequeno e fixo, todo mês, no dia em que entra dinheiro. O hábito vale mais que o tamanho do valor.`])}
   const cc=T.outs.filter(o=>o.cat==="Cartão de crédito").reduce((a,o)=>a+o.val,0);
-  if(cc>0){const pc=Math.round(cc/T.outT*100);out.push([pc>=30?"r":"a",`${pc}% do que sai em ${mes} vai para cartão de crédito (${brl0(cc)}).`,"Corte o cartão. Tire do celular e da carteira, pague as faturas que já existem e não faça compra nova nem parcelamento. Fatura é compra antiga sendo paga com o dinheiro de hoje: enquanto ela existir, o mês já começa comprometido."])}
+  const LIM=200,old=T.outs.filter(o=>o.cat==="Cartão de crédito"&&/fatura|parcela/i.test(o.name)).reduce((a,o)=>a+o.val,0),usoc=cc-old;
+  if(old>0)out.push(["a",`${brl0(old)} de faturas antigas de cartão em ${mes} (${Math.round(old/T.outT*100)}% das saídas).`,"São compras já feitas: pague e não faça compra nova. Com os cartões bloqueados, em abril as faturas antigas zeram e fica só o das assinaturas."]);
+  if(usoc>LIM||(T.inT>0&&usoc>T.inT*0.1))out.push(["r",`Cartão passou do limite em ${mes}: ${brl0(usoc)} em compras e assinaturas.`,`O combinado é até ${brl0(LIM)} por mês: as assinaturas e pouco mais. Cartão não é renda extra. O que passar disso é gasto que o dinheiro do mês não cobre. Pare de usar até fechar a próxima fatura.`]);
+  else if(usoc>0&&old===0)out.push(["g",`Cartão dentro do limite: ${brl0(usoc)} de ${brl0(LIM)} em ${mes}.`,"Só as assinaturas. Parcela nova, só se estiver planejada e lançada aqui antes de comprar."]);
   const hon=T.ins.filter(o=>o.done&&o.cat!=="Aluguel").reduce((a,o)=>a+o.val,0);
   if(hon>0&&R.tab!=="DEZ 26")out.push(["g",`Entraram ${brl0(hon)} de honorários e vendas em ${mes}: 10% são ${brl(hon/10)}.`,"Guarde no cofrinho no dia em que o dinheiro cai, antes de pagar as contas. Pagar-se primeiro é o que faz a meta andar. Viver com 90% obriga a ajustar o gasto, não a renda."]);
   const end=R.debts.filter(d=>d.left>0&&d.n>0&&d.n<=3).sort((a,b)=>a.n-b.n)[0];
