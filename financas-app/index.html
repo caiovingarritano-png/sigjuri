@@ -150,10 +150,10 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:12
   <div class="status" id="status"></div>
   <section class="view" id="v-inicio">
     <div class="card"><h2>Como estão as finanças <small id="hMonth"></small></h2><div id="health"><div class="skel"></div><div class="skel"></div></div></div>
-    <div class="card"><h2>Cofrinho <small id="cofMeta"></small></h2><div id="cof"><div class="skel"></div></div><button class="btn pri" type="button" id="guardBtn">Guardei dinheiro</button></div>
+    <div class="card"><h2>Alertas e dicas</h2><ul class="diag tips" id="tips"><div class="skel"></div></ul></div>
+    <div class="card"><h2>Meta do ano <small id="cofMeta"></small></h2><div id="cof"><div class="skel"></div></div><button class="btn pri" type="button" id="guardBtn">Guardei dinheiro</button></div>
     <div class="card"><h2>O que está acontecendo <span class="tag" id="sit"></span></h2><ul class="diag" id="diag"><div class="skel"></div><div class="skel"></div><div class="skel"></div></ul></div>
     <div class="card todo"><h2>O que fazer agora</h2><ul class="diag" id="todo"><div class="skel"></div><div class="skel"></div></ul></div>
-    <div class="card"><h2>Para equilibrar</h2><ul class="diag tips" id="tips"><div class="skel"></div></ul></div>
     <div class="card"><h2>Próximas contas <small id="nextMonth"></small></h2><div id="next"><div class="skel"></div></div></div>
     <div class="card"><h2>Quanto entra x quanto sai <small><span class="lg g"></span>Entra <span class="lg r"></span>Sai</small></h2><div id="bars"></div><p class="note" id="barsNote"></p></div>
   </section>
@@ -299,22 +299,24 @@ function renderSaude(){
   const ck=[];
   ck.push(T.inT>0?[T.outT<T.inT?"ok":"no","Gastar menos do que entra",`Para cada R$ 100 que entram em ${mes}, saem R$ ${Math.round(T.outT/T.inT*100)}.`]:["no","Gastar menos do que entra",`Nenhuma entrada lançada em ${mes}, e as contas somam ${brl0(T.outT)}.`]);
   ck.push([R.late>0.004?"no":"ok","Nenhuma conta atrasada",R.late>0.004?`${brl0(R.late)} em atraso, com juros correndo.`:"Tudo em dia."]);
-  ck.push(R.tab==="DEZ 26"?["wait","Guardar 10% do que entra","Começa em janeiro: de cada entrada, 10% vai primeiro para o cofrinho."]:T.inDone>0?[guard>=dev-0.005?"ok":"no","Guardar 10% do que entra",`Entrou ${brl(T.inDone)}: guardar ${brl(dev)}. Guardado no mês: ${brl(guard)}.`]:["wait","Guardar 10% do que entra","Assim que entrar dinheiro, 10% vai para o cofrinho antes das contas."]);
+  const k=C?C.meta/1378:0,wk=Math.min(52,Math.max(1,Math.floor((Date.now()-START52)/6048e5)+1)),pace=k*wk*(wk+1)/2;
+  ck.push(C?[saved>=pace-0.005?"ok":"no","Cofrinho no ritmo da meta",`Guardado ${brl(saved)}. No ritmo, até esta semana: ${brl(pace)}.`]:["wait","Cofrinho no ritmo da meta","Cofrinho não encontrado na planilha."]);
   const need=T.outT||1;ck.push([saved>=need?"ok":"no","Reserva de 1 mês de contas",`${brl0(saved)} de ${brl0(need)} (${Math.min(100,Math.round(saved/need*100))}%).`]);
   const n=ck.filter(c=>c[0]==="ok").length,[w,cl]=n===4?["Equilibradas","var(--green)"]:n===3?["Quase lá","var(--green)"]:n===2?["Atenção","var(--amber)"]:["No vermelho","var(--red)"];
   $("health").innerHTML=`<div class="hs"><b style="color:${cl}">${w}</b><span>${n} de 4 em dia</span></div><div class="hseg">${ck.map(c=>`<i style="${c[0]==="ok"?"background:"+cl:""}"></i>`).join("")}</div>`
    +ck.map(([k,h,t])=>`<div class="hck"><span class="mk ${k}" aria-label="${k==="ok"?"Em dia":k==="no"?"Não":"Aguardando"}">${k==="ok"?"✓":k==="no"?"✕":"–"}</span><div><b>${esc(h)}</b><small>${esc(t)}</small></div></div>`).join("");
   // cofrinho
   if(!C){$("cof").innerHTML=`<p class="empty">Cofrinho não encontrado na planilha.</p>`;return}
-  const k=C.meta/1378,wk=Math.min(52,Math.max(1,Math.floor((Date.now()-START52)/6048e5)+1)),pace=k*wk*(wk+1)/2;
   let filled=0;while(filled<52&&k*(filled+1)*(filled+2)/2<=saved+0.005)filled++;
-  $("cofMeta").textContent="meta "+brl0(C.meta)+" até dez/27";
-  const rest=R.tab==="DEZ 26"?0:Math.max(0,dev-guard);
-  $("cof").innerHTML=`<div class="cofbig"><b class="num">${esc(brl(saved))}</b><span>${Math.round(Math.min(1,saved/C.meta)*100)}% da meta</span></div><div class="ptrack"><i style="width:${Math.min(100,saved/C.meta*100)}%"></i></div>`
-   +`<div class="rule ${rest>0.004?"no":""}">${R.tab!=="DEZ 26"&&T.inDone>0?(rest>0.004?`Entrou ${esc(brl(T.inDone))} em ${mes}. Guarde <b>${esc(brl(rest))}</b> antes de pagar as contas. Você se vira com os outros 90%.`:`Os 10% de ${mes} estão guardados.`):`Regra: entrou dinheiro, 10% vai primeiro para o cofrinho. Entrou R$ 1.000, guarda R$ 100. Entrou R$ 100, guarda R$ 10.`}</div>`
-   +`<h2 style="margin:4px 0 0">52 semanas <small>semana ${wk} de 52</small></h2><div class="w52" role="img" aria-label="${filled} de 52 semanas cumpridas">${Array.from({length:52},(_,i)=>`<i class="${i<filled?"f":""} ${i===wk-1?"c":""}"></i>`).join("")}</div>`
-   +`<p class="note">Semana 1 guarda ${esc(brl(k))}, a semana 2 ${esc(brl(2*k))}, e assim sobe até ${esc(brl(52*k))} na última. No ritmo, até esta semana seriam ${esc(brl(pace))}. ${saved>=pace-0.005?"Você está em dia.":`Faltam ${esc(brl(pace-saved))} para alcançar.`}</p>`;
-  $("guardBtn").dataset.sug=(rest>0.004?rest:Math.max(k*wk,1)).toFixed(2);
+  $("cofMeta").textContent="1 salário mínimo até dez/27";
+  const owe=Math.max(0,pace-saved),nextW=Math.min(52,wk+1),now=new Date();
+  let mPlan=0;for(let w=1;w<=52;w++){const d=new Date(START52+(w-1)*6048e5);if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear())mPlan+=k*w}
+  const mName=now.toLocaleDateString("pt-BR",{month:"long"});
+  $("cof").innerHTML=`<div class="rule ${owe>0.004?"no":""}"><b style="font-size:20px;display:block">${owe>0.004?`Esta semana: guarde ${esc(brl(owe))}`:`Semana ${wk} em dia`}</b>${owe>0.004?`Com isso você fica em dia com a semana ${wk} de 52.`:(filled>wk?`Você está ${filled-wk} ${filled-wk===1?"semana":"semanas"} adiantado. `:"")+(wk<52?`A semana ${nextW} vai pedir ${esc(brl(k*nextW))}.`:"Última semana do desafio.")}</div>`
+   +`<div class="cofbig"><b class="num">${esc(brl(saved))}</b><span>de ${esc(brl0(C.meta))} · ${Math.round(Math.min(1,saved/C.meta)*100)}%</span></div><div class="ptrack"><i style="width:${Math.min(100,saved/C.meta*100)}%"></i></div>`
+   +`<div class="w52" role="img" aria-label="${filled} de 52 semanas cumpridas">${Array.from({length:52},(_,i)=>`<i class="${i<filled?"f":""} ${i===wk-1?"c":""}"></i>`).join("")}</div>`
+   +`<p class="note">Cada quadrado é uma semana. A semana 1 pede ${esc(brl(k))} e cada uma pede um pouco mais, até ${esc(brl(52*k))} na última. Em ${esc(mName)} o desafio pede ${esc(brl(mPlan))} no total. Entrou honorário? Guarde 10% na hora: isso adianta semanas.</p>`;
+  $("guardBtn").dataset.sug=(owe>0.004?owe:k*nextW).toFixed(2);
 }
 function tips(R,T){
   const out=[],ci=TABS.indexOf(R.tab),mes=tabLong(R.tab).split(" ")[0].toLowerCase(),nx=R.months[ci+1];
@@ -326,10 +328,11 @@ function tips(R,T){
   const need=nx?nx.out:0;
   if(need>0&&R.bankTotal<need){const d=Math.max(0,Math.floor(R.bankTotal/need*30));out.push(["a",`O dinheiro nos bancos (${brl0(R.bankTotal)}) cobre ${d} ${d===1?"dia":"dias"} das contas do próximo mês.`,`Primeira meta de reserva: 1 mês de contas (${brl0(need)}). Comece com um valor pequeno e fixo, todo mês, no dia em que entra dinheiro. O hábito vale mais que o tamanho do valor.`])}
   const cc=T.outs.filter(o=>o.cat==="Cartão de crédito").reduce((a,o)=>a+o.val,0);
-  if(T.outT>0&&cc/T.outT>=0.2)out.push(["a",`Cartão de crédito é ${Math.round(cc/T.outT*100)}% das saídas de ${mes} (${brl0(cc)}).`,"Fatura é compra antiga sendo paga com o dinheiro de hoje. Antes de qualquer compra fora da lista, espere 48 horas. Se ainda fizer sentido, lance no app antes de pagar: ver o número tira o impulso."]);
+  if(cc>0){const pc=Math.round(cc/T.outT*100);out.push([pc>=30?"r":"a",`${pc}% do que sai em ${mes} vai para cartão de crédito (${brl0(cc)}).`,"Corte o cartão. Tire do celular e da carteira, pague as faturas que já existem e não faça compra nova nem parcelamento. Fatura é compra antiga sendo paga com o dinheiro de hoje: enquanto ela existir, o mês já começa comprometido."])}
+  if(T.inDone>0&&R.tab!=="DEZ 26")out.push(["g",`Entraram ${brl0(T.inDone)} em ${mes}: 10% são ${brl(T.inDone/10)}.`,"Guarde no cofrinho no dia em que o dinheiro cai, antes de pagar as contas. Pagar-se primeiro é o que faz a meta andar. Viver com 90% obriga a ajustar o gasto, não a renda."]);
   const end=R.debts.filter(d=>d.left>0&&d.n>0&&d.n<=3).sort((a,b)=>a.n-b.n)[0];
   if(end)out.push(["g",`${end.name} termina em ${end.end} e libera cerca de ${brl0(end.left/end.n)} por mês.`,"Quando acabar, não deixe essa folga virar gasto novo. Mantenha o mesmo padrão de vida e mande o valor para a reserva."]);
-  return out.slice(0,4);
+  const ord={r:0,a:1,g:2};return out.sort((a,b)=>ord[a[0]]-ord[b[0]]).slice(0,5);
 }
 function rowHTML(o,tab){
   const verb=o.kind==="in"?(o.done?"Recebido":"Marcar recebido"):(o.done?"Pago":"Marcar pago");
@@ -458,7 +461,7 @@ $("addForm").onsubmit=async e=>{
 
 /* ---------- cofrinho ---------- */
 $("guardBtn").onclick=()=>{if(!S.cof)return toast("Cofrinho não encontrado na planilha.");const sug=+($("guardBtn").dataset.sug||0);$("cVal").value=sug.toFixed(2).replace(".",",");$("cObs").value="";
-  const T=S.res&&S.tabs[S.res.tab];$("cofHint").textContent=T&&T.inDone>0&&S.res.tab!=="DEZ 26"?`10% do que entrou neste mês: ${brl(T.inDone/10)}. Retirada: use valor negativo.`:"Pode guardar qualquer valor. Retirada: use valor negativo.";$("cofScrim").hidden=false};
+  const T=S.res&&S.tabs[S.res.tab];$("cofHint").textContent="Sugestão: o que falta para ficar em dia com a semana. Pode guardar mais: adianta semanas. Retirada: valor negativo.";$("cofScrim").hidden=false};
 $("cofForm").onsubmit=async e=>{
   e.preventDefault();if(!mcp)return toast("Abra pelo Claude para gravar na planilha.");
   const val=parseInput($("cVal").value);if(isNaN(val)||val===0)return toast("Valor inválido. Ex.: 50,00");
